@@ -73,6 +73,34 @@ internal static partial class Program
         var review = DTouchAmountReview.ExtractLines("選擇優惠券\n8.8 折 最高折抵 $1,000\n低消 $3,000\n已使用 86%\n享 -$504 折扣\n總付款金額 $3,645\n付款方式");
         check(review.SequenceEqual(new[] { "8.8 折 最高折抵 $1,000", "低消 $3,000", "享 -$504 折扣", "總付款金額 $3,645" }),
             "Read-only amount extraction failed");
+        // Synthetic BGRA controls: selected, empty gray ring, and ambiguous colors.
+        static byte[] ControlPixels(int kind)
+        {
+            const int size = 68;
+            var bytes = new byte[size * size * 4];
+            for (var y = 0; y < size; y++)
+            for (var x = 0; x < size; x++)
+            {
+                var dx = (x + 0.5 - size / 2d) / (size / 2d);
+                var dy = (y + 0.5 - size / 2d) / (size / 2d);
+                var d = dx * dx + dy * dy;
+                var i = (y * size + x) * 4;
+                byte r = 255, g = 255, b = 255;
+                if ((kind == 0 && d < 0.9 * 0.9 && !(Math.Abs(dx) < 0.12 && Math.Abs(dy) < 0.42)) || kind == 3)
+                { r = 224; g = 85; b = 54; }
+                else if (kind == 1 && d > 0.78 * 0.78 && d < 0.9 * 0.9)
+                { r = g = b = 130; }
+                bytes[i] = b; bytes[i + 1] = g; bytes[i + 2] = r; bytes[i + 3] = 255;
+            }
+            return bytes;
+        }
+        check(DTouchSelectionReview.ClassifyBgra(ControlPixels(0), 68, 68) == DTouchSelectionState.Selected,
+            "Selected control color review failed");
+        check(DTouchSelectionReview.ClassifyBgra(ControlPixels(1), 68, 68) == DTouchSelectionState.Unselected,
+            "Unselected control color review failed");
+        check(DTouchSelectionReview.ClassifyBgra(ControlPixels(2), 68, 68) == DTouchSelectionState.Unknown &&
+            DTouchSelectionReview.ClassifyBgra(ControlPixels(3), 68, 68) == DTouchSelectionState.Unknown,
+            "Ambiguous solid controls must not be classified");
         var source = System.Windows.Media.Imaging.BitmapSource.Create(100, 200, 96, 96,
             System.Windows.Media.PixelFormats.Bgra32, null, new byte[100 * 200 * 4], 400);
         source.Freeze();

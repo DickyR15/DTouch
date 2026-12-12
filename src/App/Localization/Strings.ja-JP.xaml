@@ -2305,6 +2305,13 @@ BluetoothとAssistiveTouchが必要です。
     <sys:String x:Key="DTouchFlowReviewAmounts">読み取り専用 OCR 金額確認</sys:String>
     <sys:String x:Key="DTouchFlowReviewHint">OCR が認識した金額・割引の文字です。端末画面と照合してください。確定金額ではありません。</sys:String>
     <sys:String x:Key="DTouchFlowReviewEmpty">金額または割引の文字が見つかりません。</sys:String>
+    <sys:String x:Key="DTouchFlowStateReview">選択状態の確認</sys:String>
+    <sys:String x:Key="DTouchFlowStateHint">丸いボタンを一つ、周囲に少し余白を含めて選択してください。端末への入力は送信しません。</sys:String>
+    <sys:String x:Key="DTouchFlowStateResult">認識状態</sys:String>
+    <sys:String x:Key="DTouchFlowStateSelected">選択済み（推定）</sys:String>
+    <sys:String x:Key="DTouchFlowStateUnselected">未選択（推定）</sys:String>
+    <sys:String x:Key="DTouchFlowStateUnknown">判定不能</sys:String>
+    <sys:String x:Key="DTouchFlowStateDisclaimer">橙赤色の白いチェックまたは灰色枠の白背景のみ対応。元の画面と照合してください。</sys:String>
     <system:String x:Key="ProjectionAudioTitle">ミラーリングの音声出力</system:String>
     <system:String x:Key="ProjectionAudioWindows">Windows</system:String>
     <system:String x:Key="ProjectionAudioDevice">iPhone のみ</system:String>

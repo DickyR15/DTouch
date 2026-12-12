@@ -2305,6 +2305,13 @@ Pair, select and save.</system:String>
     <sys:String x:Key="DTouchFlowReviewAmounts">Read-only OCR amount review</sys:String>
     <sys:String x:Key="DTouchFlowReviewHint">OCR-detected amounts and discounts are listed below. Verify against the phone screen. These are not verified prices or payment amounts.</sys:String>
     <sys:String x:Key="DTouchFlowReviewEmpty">No amount or discount text detected.</sys:String>
+    <sys:String x:Key="DTouchFlowStateReview">Review selection state</sys:String>
+    <sys:String x:Key="DTouchFlowStateHint">Select one circular control with a small surrounding margin. This reviews a snapshot and sends no device input.</sys:String>
+    <sys:String x:Key="DTouchFlowStateResult">Detected state</sys:String>
+    <sys:String x:Key="DTouchFlowStateSelected">Likely selected</sys:String>
+    <sys:String x:Key="DTouchFlowStateUnselected">Likely unselected</sys:String>
+    <sys:String x:Key="DTouchFlowStateUnknown">Undetermined</sys:String>
+    <sys:String x:Key="DTouchFlowStateDisclaimer">Only orange-red/white-check or gray-outline/white-fill styles are supported. Verify against the original screen.</sys:String>
     <system:String x:Key="ProjectionAudioTitle">Mirroring audio output</system:String>
     <system:String x:Key="ProjectionAudioWindows">Windows</system:String>
     <system:String x:Key="ProjectionAudioDevice">Phone only</system:String>

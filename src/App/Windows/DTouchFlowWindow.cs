@@ -93,6 +93,7 @@ internal sealed class DTouchFlowWindow : Window
         changes.Children.Add(ButtonFor("Import", Import));
         changes.Children.Add(ButtonFor("Export", Export));
         changes.Children.Add(ButtonFor("ReviewAmounts", () => _ = ReviewAmountsAsync()));
+        changes.Children.Add(ButtonFor("StateReview", () => _ = ReviewSelectionAsync()));
         _edit.Children.Add(changes);
         DockPanel.SetDock(_edit, Dock.Top); root.Children.Add(_edit);
         _list.SelectionChanged += (_, _) => LoadSelection();
@@ -178,6 +179,34 @@ internal sealed class DTouchFlowWindow : Window
             dialog.SetResourceReference(BackgroundProperty, "PreviewPanelAltBrush");
             ThemeService.Attach(dialog);
             dialog.ShowDialog(); // local, read-only; never stored in execution logs
+        }
+        catch (Exception error) when (error is not OutOfMemoryException)
+        {
+            if (!_closed) _status.Text = L("RegionCaptureFailed");
+        }
+        finally
+        {
+            _regionRequest = null;
+            if (!_closed) UpdateControls();
+        }
+    }
+    private async Task ReviewSelectionAsync()
+    {
+        if (_closed || _request is not null || _regionRequest is not null || !_current()) return;
+        using var request = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        _regionRequest = request; UpdateControls();
+        try
+        {
+            var bitmap = await _captureRegion(request.Token);
+            if (_closed || request.IsCancellationRequested || !_current()) return;
+            var picker = new DTouchFlowRegionWindow(bitmap, null, reviewOnly: true) { Owner = this };
+            if (picker.ShowDialog() != true || picker.Selection is not { } region || _closed || !_current()) return;
+            var state = DTouchSelectionReview.Classify(bitmap, region);
+            var message = L("State" + state);
+            // The selected rectangle is not copied into workflow steps.
+            // No result is stored, exported, or used to route phone input.
+            MessageBox.Show(this, message + "\n\n" + L("StateDisclaimer"), L("StateResult"),
+                MessageBoxButton.OK, MessageBoxImage.Information);
         }
         catch (Exception error) when (error is not OutOfMemoryException)
         {

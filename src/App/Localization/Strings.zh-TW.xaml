@@ -2305,6 +2305,13 @@
     <sys:String x:Key="DTouchFlowReviewAmounts">唯讀 OCR 金額檢視</sys:String>
     <sys:String x:Key="DTouchFlowReviewHint">下列為 OCR 辨識的金額／折扣文字，請對照手機原畫面核對。不代表已確認優惠或付款金額。</sys:String>
     <sys:String x:Key="DTouchFlowReviewEmpty">未辨識到金額或折扣文字。</sys:String>
+    <sys:String x:Key="DTouchFlowStateReview">勾選狀態檢視</sys:String>
+    <sys:String x:Key="DTouchFlowStateHint">請框選單一圓形按鈕及少量周圍留白。此檢視只分析快照，不會操作手機。</sys:String>
+    <sys:String x:Key="DTouchFlowStateResult">辨識狀態</sys:String>
+    <sys:String x:Key="DTouchFlowStateSelected">已選取（推測）</sys:String>
+    <sys:String x:Key="DTouchFlowStateUnselected">未選取（推測）</sys:String>
+    <sys:String x:Key="DTouchFlowStateUnknown">無法判定</sys:String>
+    <sys:String x:Key="DTouchFlowStateDisclaimer">僅適用橘紅底白勾或灰框白底的樣式，請對照原畫面。</sys:String>
     <system:String x:Key="ProjectionAudioTitle">投影聲音輸出</system:String>
     <system:String x:Key="ProjectionAudioWindows">Windows</system:String>
     <system:String x:Key="ProjectionAudioDevice">僅手機</system:String>
