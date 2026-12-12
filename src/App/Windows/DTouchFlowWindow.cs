@@ -1,0 +1,236 @@
+using System.Globalization;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using Microsoft.Win32;
+using IPhoneMirror.App.Localization;
+using IPhoneMirror.App.Services;
+
+namespace IPhoneMirror.App.Windows;
+
+internal sealed class DTouchFlowWindow : Window
+{
+    private readonly List<DTouchFlowStep> _steps = [];
+    private readonly ListBox _list = new() { MinHeight = 120 };
+    private readonly ComboBox _kind = new();
+    private readonly TextBox _text = new() { MaxLength = 256 };
+    private readonly TextBox _seconds = new() { Text = "10", MaxLength = 3 };
+    private readonly CheckBox _exact = new();
+    private readonly TextBlock _status = new() { TextWrapping = TextWrapping.Wrap };
+    private readonly StackPanel _edit = new();
+    private readonly Button _run, _stop, _pause, _resume, _manual;
+    private readonly Func<DTouchFlowStep, CancellationToken, Task<bool>> _readText;
+    private CancellationTokenSource? _request;
+    private TaskCompletionSource? _manualGate, _pauseGate;
+    private bool _closed;
+
+    private static string L(string key) => LocalizationService.Get("DTouchFlow" + key);
+    private static string F(string key, params object?[] args) => LocalizationService.Format("DTouchFlow" + key, args);
+    private static string KindName(DTouchFlowKind kind) => L(kind.ToString());
+
+    internal DTouchFlowWindow(Func<DTouchFlowStep, CancellationToken, Task<bool>> readText)
+    {
+        _readText = readText;
+        Title = L("Title");
+        Width = 660; Height = 640; MinWidth = 440; MinHeight = 480;
+        WindowStartupLocation = WindowStartupLocation.CenterOwner;
+        SetResourceReference(BackgroundProperty, "PreviewPanelAltBrush");
+        SetResourceReference(ForegroundProperty, "TextBrush");
+        SetResourceReference(FontFamilyProperty, "AppFontFamily");
+
+        var root = new DockPanel { Margin = new Thickness(16), LastChildFill = true };
+        var header = new TextBlock { Text = L("Help"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8) };
+        DockPanel.SetDock(header, Dock.Top); root.Children.Add(header);
+
+        foreach (var value in Enum.GetValues<DTouchFlowKind>())
+            _kind.Items.Add(new ComboBoxItem { Content = KindName(value), Tag = value });
+        _kind.SelectedIndex = 0;
+        _exact.Content = L("Exact");
+        _kind.SelectionChanged += (_, _) => UpdateFields();
+        _edit.Children.Add(_kind);
+        _edit.Children.Add(LabelFor("Text")); _edit.Children.Add(_text);
+        _edit.Children.Add(LabelFor("Seconds")); _edit.Children.Add(_seconds);
+        _edit.Children.Add(_exact);
+        var changes = new WrapPanel();
+        changes.Children.Add(ButtonFor("Add", () => EditStep(false)));
+        changes.Children.Add(ButtonFor("Update", () => EditStep(true)));
+        changes.Children.Add(ButtonFor("Delete", DeleteStep));
+        changes.Children.Add(ButtonFor("Up", () => MoveStep(-1)));
+        changes.Children.Add(ButtonFor("Down", () => MoveStep(1)));
+        changes.Children.Add(ButtonFor("Import", Import));
+        changes.Children.Add(ButtonFor("Export", Export));
+        _edit.Children.Add(changes);
+        DockPanel.SetDock(_edit, Dock.Top); root.Children.Add(_edit);
+        _list.SelectionChanged += (_, _) => LoadSelection();
+        var controls = new WrapPanel();
+        _run = ButtonFor("Run", () => _ = RunAsync());
+        _stop = ButtonFor("Stop", () => _request?.Cancel());
+        _pause = ButtonFor("Pause", Pause);
+        _resume = ButtonFor("Resume", Resume);
+        _manual = ButtonFor("ManualDone", () => _manualGate?.TrySetResult());
+        foreach (var button in new[] { _run, _stop, _pause, _resume, _manual }) controls.Children.Add(button);
+        var footer = new StackPanel { Margin = new Thickness(0, 8, 0, 0) };
+        footer.Children.Add(controls);
+        footer.Children.Add(_status);
+        DockPanel.SetDock(footer, Dock.Bottom); root.Children.Add(footer);
+        root.Children.Add(_list);
+        Content = root;
+        UpdateFields(); UpdateControls();
+        Closed += (_, _) => { _closed = true; _request?.Cancel(); };
+    }
+
+    private static TextBlock LabelFor(string key) => new() { Text = L(key), Margin = new Thickness(0, 6, 0, 2) };
+    private static Button ButtonFor(string key, Action action)
+    {
+        var button = new Button { Content = L(key), Margin = new Thickness(2), Padding = new Thickness(9, 5, 9, 5), MinHeight = 30 };
+        button.Click += (_, _) => action();
+        return button;
+    }
+
+    private DTouchFlowKind Kind => _kind.SelectedItem is ComboBoxItem { Tag: DTouchFlowKind kind } ? kind : DTouchFlowKind.Wait;
+    private void UpdateFields()
+    {
+        _text.IsEnabled = Kind != DTouchFlowKind.Wait;
+        _exact.IsEnabled = Kind == DTouchFlowKind.WaitText;
+    }
+    private void Refresh(int index)
+    {
+        _list.ItemsSource = _steps.Select((step, i) => F("Row", i + 1, KindName(step.Kind), step.Text, step.Seconds)).ToArray();
+        _list.SelectedIndex = index >= 0 && index < _steps.Count ? index : -1;
+        UpdateControls();
+    }
+    private void LoadSelection()
+    {
+        if (_list.SelectedIndex < 0 || _list.SelectedIndex >= _steps.Count || _request is not null) return;
+        var step = _steps[_list.SelectedIndex];
+        _kind.SelectedIndex = (int)step.Kind;
+        _text.Text = step.Text;
+        _seconds.Text = step.Seconds.ToString(CultureInfo.InvariantCulture);
+        _exact.IsChecked = step.Exact;
+        UpdateFields();
+    }
+    private DTouchFlowDocument Snapshot() => new(1, _steps.ToArray());
+    private void EditStep(bool update)
+    {
+        if (_request is not null) return;
+        var index = _list.SelectedIndex;
+        if (update && index < 0) return;
+        if (!int.TryParse(_seconds.Text, NumberStyles.None, CultureInfo.InvariantCulture, out var seconds)) { _status.Text = L("Invalid"); return; }
+        var step = new DTouchFlowStep(Kind, Kind == DTouchFlowKind.Wait ? "" : _text.Text.Trim(),
+            seconds, Kind == DTouchFlowKind.WaitText && _exact.IsChecked == true);
+        try
+        {
+            DTouchFlow.Validate(new(1, [step]));
+            if (update) _steps[index] = step;
+            else
+            {
+                if (_steps.Count >= DTouchFlow.MaxSteps) throw new InvalidOperationException();
+                _steps.Add(step); index = _steps.Count - 1;
+            }
+            Refresh(index); _status.Text = "";
+        }
+        catch (Exception error) when (error is not OutOfMemoryException) { _status.Text = L("Invalid"); }
+    }
+    private void DeleteStep()
+    {
+        var index = _list.SelectedIndex;
+        if (_request is not null || index < 0) return;
+        _steps.RemoveAt(index); Refresh(Math.Min(index, _steps.Count - 1));
+    }
+    private void MoveStep(int offset)
+    {
+        var index = _list.SelectedIndex; var next = index + offset;
+        if (_request is not null || index < 0 || next < 0 || next >= _steps.Count) return;
+        (_steps[index], _steps[next]) = (_steps[next], _steps[index]); Refresh(next);
+    }
+    private void Import()
+    {
+        if (_request is not null) return;
+        var dialog = new OpenFileDialog { Filter = "JSON (*.json)|*.json", CheckFileExists = true, Multiselect = false };
+        if (dialog.ShowDialog(this) != true) return;
+        try
+        {
+            var document = DTouchFlow.Read(dialog.FileName);
+            _steps.Clear(); _steps.AddRange(document.Steps); Refresh(0); _status.Text = L("Imported");
+        }
+        catch (Exception error) when (error is not OutOfMemoryException) { _status.Text = L("Invalid"); }
+    }
+    private void Export()
+    {
+        if (_request is not null) return;
+        var dialog = new SaveFileDialog { Filter = "JSON (*.json)|*.json", DefaultExt = ".json", AddExtension = true,
+            FileName = "DTouch-flow.json", OverwritePrompt = true };
+        if (dialog.ShowDialog(this) != true) return;
+        try { DTouchFlow.Write(dialog.FileName, Snapshot()); _status.Text = L("Exported"); }
+        catch (Exception error) when (error is not OutOfMemoryException) { _status.Text = L("Invalid"); }
+    }
+
+    private void UpdateControls()
+    {
+        var running = _request is not null;
+        _edit.IsEnabled = !running; _list.IsEnabled = !running;
+        _run.IsEnabled = !running && _steps.Count > 0;
+        _stop.IsEnabled = running;
+        _pause.IsEnabled = running && _pauseGate is null;
+        _resume.IsEnabled = running && _pauseGate is not null;
+        _manual.IsEnabled = running && _manualGate is not null;
+    }
+    private void Pause()
+    {
+        if (_request is null || _pauseGate is not null) return;
+        _pauseGate = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        _status.Text = L("PausePending"); UpdateControls();
+    }
+    private void Resume()
+    {
+        _pauseGate?.TrySetResult(); _pauseGate = null; UpdateControls();
+    }
+    private async Task RunAsync()
+    {
+        if (_request is not null || _steps.Count == 0) return;
+        var document = Snapshot();
+        using var request = new CancellationTokenSource();
+        _request = request; UpdateControls();
+        try
+        {
+            await DTouchFlow.RunAsync(document, async (index, step, token) =>
+            {
+                if (_pauseGate is { } pause)
+                {
+                    _status.Text = L("Paused");
+                    await pause.Task.WaitAsync(token);
+                }
+                token.ThrowIfCancellationRequested();
+                _list.SelectedIndex = index;
+                _status.Text = F("Progress", index + 1, document.Steps.Length, KindName(step.Kind));
+            }, _readText, async (step, token) =>
+            {
+                _manualGate = new(TaskCreationOptions.RunContinuationsAsynchronously);
+                _status.Text = step.Text + "\n" + L("ManualHint");
+                UpdateControls();
+                try { await _manualGate.Task.WaitAsync(token); }
+                finally { _manualGate = null; if (!_closed) UpdateControls(); }
+            }, request.Token);
+            if (!_closed) _status.Text = L("Completed");
+        }
+        catch (OperationCanceledException) when (request.IsCancellationRequested)
+        { if (!_closed) _status.Text = L("Stopped"); }
+        catch (TimeoutException)
+        { if (!_closed) _status.Text = L("Timeout"); }
+        catch (Exception error) when (error is not OutOfMemoryException)
+        {
+            if (!_closed) _status.Text = F("Failed", error is InvalidOperationException ? error.Message : L("Invalid"));
+            DiagnosticLogger.Warning("workflow", "run_failed", ("type", error.GetType().Name));
+        }
+        finally
+        {
+            _request = null; _pauseGate = null; _manualGate = null;
+            if (!_closed) UpdateControls();
+        }
+    }
+    protected override void OnPreviewKeyDown(KeyEventArgs e)
+    {
+        base.OnPreviewKeyDown(e);
+        if (e.Key == Key.Escape && _request is not null) { e.Handled = true; _request.Cancel(); }
+    }
+}

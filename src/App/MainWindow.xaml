@@ -1363,6 +1363,16 @@
                                     <TextBlock Text="{DynamicResource CopyScreenText}" Grid.Column="1" Margin="10,0,0,0" TextWrapping="Wrap"/>
                                 </Grid>
                             </Button>
+                            <Button x:Name="SidebarDTouchWorkflowButton" Click="OnDTouchWorkflowClick"
+                                    Style="{StaticResource MirroringActionButton}"
+                                    AutomationProperties.Name="{DynamicResource DTouchFlowTitle}"
+                                    AutomationProperties.AutomationId="SidebarDTouchWorkflowButton">
+                                <Grid>
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="24"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                    <controls:ThemedSymbolIcon Style="{StaticResource ButtonSymbolIcon}" Symbol="Copy20" FontSize="18" Width="24" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                                    <TextBlock Text="{DynamicResource DTouchFlowTitle}" Grid.Column="1" Margin="10,0,0,0" TextWrapping="Wrap"/>
+                                </Grid>
+                            </Button>
                             <Button x:Name="SidebarQuickRefreshButton" Click="OnRefreshPreviewClick"
                                     IsEnabled="{Binding CanUseVisualPreviewTools}" Style="{StaticResource MirroringActionButton}"
                                     AutomationProperties.AutomationId="SidebarQuickRefreshButton">

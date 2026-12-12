@@ -45,6 +45,7 @@ internal static partial class Program
             Check(textPage.TryLocateStableMatch("Wi-Fi", new Rect(0, 40, 50, 10), out var tapPoint) && tapPoint == new Point(25, 45), "OCR tap center failed");
             Check(!textPage.TryLocateStableMatch("Wi-Fi", new Rect(0, 0, 50, 10), out _), "OCR tap must reject moved text");
             Check(!textPage.TryLocateStableMatch("missing", new Rect(0, 40, 50, 10), out _), "OCR tap must reject missing text");
+            VerifyDTouchWorkflow(Check);
             var defaults = new UpdateSettingsStore(Path.Combine(directory, "fresh.json")).Load(persistMigrations: false);
             Check(defaults.Language == "zh-TW" && defaults.Theme == AppTheme.Dark && !defaults.CheckOnStartup,
                 "DTouch fresh preferences must default to Taiwan Traditional Chinese, dark theme and disabled upstream checks.");
