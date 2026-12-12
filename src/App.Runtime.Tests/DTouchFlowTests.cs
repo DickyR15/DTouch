@@ -22,14 +22,27 @@ internal static partial class Program
         Invalid("{\"Version\":1,\"Steps\":[{\"Kind\":\"Tap\",\"Text\":\"x\",\"Seconds\":1}]}");
         Invalid("{\"Version\":1,\"Steps\":[{\"Kind\":\"Wait\",\"Text\":\"\",\"Seconds\":0}]}");
         Invalid("{\"Version\":1,\"Steps\":[],\"Command\":\"run\"}");
+        var source = System.Windows.Media.Imaging.BitmapSource.Create(100, 200, 96, 96,
+            System.Windows.Media.PixelFormats.Bgra32, null, new byte[100 * 200 * 4], 400);
+        source.Freeze();
+        var annotated = DTouchFlowPreview.Create(source, new System.Windows.Rect(10, 20, 30, 40));
+        check(annotated.IsFrozen && annotated.PixelWidth == 100 && annotated.PixelHeight == 200,
+            "Workflow preview dimensions or immutability changed");
+        try
+        {
+            DTouchFlowPreview.Create(source, new System.Windows.Rect(101, 0, 1, 1));
+            throw new Exception("Out-of-frame preview accepted");
+        }
+        catch (ArgumentException) { }
         // Run on worker thread; WPF test dispatcher must not be synchronously blocked by captured context.
         Task.Run(async () =>
         {
             var order = new List<string>();
             await DTouchFlow.RunAsync(document, (i, step, ct) => { order.Add(i.ToString()); return Task.CompletedTask; },
                 (step, ct) => { order.Add(step.Text); return Task.FromResult(true); },
-                (step, ct) => { order.Add(step.Text); return Task.CompletedTask; }, CancellationToken.None);
-            check(order.SequenceEqual(new[] { "0", "設定", "1", "Inspect phone" }), "Workflow execution order");
+                (step, ct) => { order.Add(step.Text); return Task.CompletedTask; }, CancellationToken.None,
+                after: (i, step) => order.Add("done:" + i));
+            check(order.SequenceEqual(new[] { "0", "設定", "done:0", "1", "Inspect phone", "done:1" }), "Workflow execution order");
             var confirmed = new DTouchFlowDocument(1, [new(DTouchFlowKind.ConfirmText, "Wi-Fi", 2, true)]);
             check(DTouchFlow.Parse(DTouchFlow.Serialize(confirmed)).Steps.SequenceEqual(confirmed.Steps), "Confirmed OCR workflow round trip");
             var count = 0;

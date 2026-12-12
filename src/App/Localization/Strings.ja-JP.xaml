@@ -2286,6 +2286,10 @@ BluetoothとAssistiveTouchが必要です。
     <sys:String x:Key="DTouchFlowConfirmHint">「{0}」が見つかりました。端末画面と対象を確認してください。最終注文と支払いは手動で行ってください。</sys:String>
     <sys:String x:Key="DTouchFlowTapBlocked">文字の重複、画面の変化、またはタップの確認失敗。端末を確認してください。フローを停止しました。</sys:String>
     <sys:String x:Key="DTouchFlowFinding">文字を検索中：{0}</sys:String>
+    <sys:String x:Key="DTouchFlowLogTitle">実行ログ</sys:String>
+    <sys:String x:Key="DTouchFlowLogStart">手順 {0} 開始：{1}</sys:String>
+    <sys:String x:Key="DTouchFlowLogDone">手順 {0} 完了（{1}）</sys:String>
+    <sys:String x:Key="DTouchFlowPreviewHint">枠と十字は確認対象の文字位置を示します。ライブ映像ではありません。</sys:String>
     <system:String x:Key="ProjectionAudioTitle">ミラーリングの音声出力</system:String>
     <system:String x:Key="ProjectionAudioWindows">Windows</system:String>
     <system:String x:Key="ProjectionAudioDevice">iPhone のみ</system:String>

@@ -2286,6 +2286,10 @@
     <sys:String x:Key="DTouchFlowConfirmHint">已找到“{0}”，请确认手机画面及目标后点击确认。最终下单和付款请直接手动操作。</sys:String>
     <sys:String x:Key="DTouchFlowTapBlocked">文字重复、画面已变化或触控未确认。请查看手机画面，流程已停止。</sys:String>
     <sys:String x:Key="DTouchFlowFinding">正在寻找文字：{0}</sys:String>
+    <sys:String x:Key="DTouchFlowLogTitle">执行记录</sys:String>
+    <sys:String x:Key="DTouchFlowLogStart">步骤 {0} 开始：{1}</sys:String>
+    <sys:String x:Key="DTouchFlowLogDone">步骤 {0} 完成（{1}）</sys:String>
+    <sys:String x:Key="DTouchFlowPreviewHint">方框和十字标示本次确认的文字位置，并非实时画面。</sys:String>
     <system:String x:Key="ProjectionAudioTitle">投屏声音输出</system:String>
     <system:String x:Key="ProjectionAudioWindows">Windows</system:String>
     <system:String x:Key="ProjectionAudioDevice">仅手机</system:String>

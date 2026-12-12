@@ -20,8 +20,11 @@ internal sealed class DTouchFlowWindow : Window
     private readonly CheckBox _exact = new();
     private readonly TextBlock _status = new() { TextWrapping = TextWrapping.Wrap };
     private readonly StackPanel _edit = new();
+    private readonly ListBox _executionLog = new() { MaxHeight = 100, Visibility = Visibility.Collapsed };
+    private readonly TextBlock _logTitle = new() { Visibility = Visibility.Collapsed, Margin = new Thickness(0, 6, 0, 2) };
+    private readonly TextBlock _previewHint = new() { Visibility = Visibility.Collapsed, TextWrapping = TextWrapping.Wrap };
     private readonly Button _run, _stop, _pause, _resume, _manual, _confirmTap;
-    private readonly Image _targetPreview = new() { MaxHeight = 180, Visibility = Visibility.Collapsed, Stretch = System.Windows.Media.Stretch.Uniform };
+    private readonly Image _targetPreview = new() { MaxHeight = 240, Visibility = Visibility.Collapsed, Stretch = System.Windows.Media.Stretch.Uniform };
     private readonly Func<bool> _current;
     private readonly Func<DTouchFlowStep, Func<string, BitmapSource, CancellationToken, Task>, CancellationToken, Task> _confirmText;
     private readonly DispatcherTimer _deviceTimer;
@@ -80,12 +83,28 @@ internal sealed class DTouchFlowWindow : Window
         _pause = ButtonFor("Pause", Pause);
         _resume = ButtonFor("Resume", Resume);
         _manual = ButtonFor("ManualDone", () => _manualGate?.TrySetResult());
-        _confirmTap = ButtonFor("ConfirmTap", () => { _confirmTap.IsEnabled = false; _tapGate?.TrySetResult(); });
+        _confirmTap = ButtonFor("ConfirmTap", () =>
+        {
+            _tapGate?.TrySetResult();
+            UpdateControls();
+        });
         foreach (var button in new[] { _run, _stop, _pause, _resume, _manual, _confirmTap }) controls.Children.Add(button);
         var footer = new StackPanel { Margin = new Thickness(0, 8, 0, 0) };
         footer.Children.Add(controls);
         footer.Children.Add(_status);
-        footer.Children.Add(_targetPreview);
+        _logTitle.Text = L("LogTitle");
+        _previewHint.Text = L("PreviewHint");
+        var details = new StackPanel();
+        details.Children.Add(_previewHint);
+        details.Children.Add(_targetPreview);
+        details.Children.Add(_logTitle);
+        details.Children.Add(_executionLog);
+        footer.Children.Add(new ScrollViewer
+        {
+            Content = details, MaxHeight = 300,
+            VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+            HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled
+        });
         DockPanel.SetDock(footer, Dock.Bottom); root.Children.Add(footer);
         root.Children.Add(_list);
         Content = root;
@@ -188,6 +207,7 @@ internal sealed class DTouchFlowWindow : Window
     {
         var running = _request is not null;
         _edit.IsEnabled = !running; _list.IsEnabled = !running;
+        _edit.Visibility = running ? Visibility.Collapsed : Visibility.Visible;
         _run.IsEnabled = !running && _steps.Count > 0;
         _stop.IsEnabled = running;
         _pause.IsEnabled = running && _pauseGate is null && _tapGate is null;
@@ -195,11 +215,23 @@ internal sealed class DTouchFlowWindow : Window
         _manual.IsEnabled = running && _manualGate is not null;
         _confirmTap.IsEnabled = running && _tapGate is { Task.IsCompleted: false } && _pauseGate is null;
     }
+    private void AppendLog(string message)
+    {
+        if (_closed) return;
+        _logTitle.Visibility = _executionLog.Visibility = Visibility.Visible;
+        // Retain only this run's bounded status messages, never OCR content,
+        // images, account details or captured text.
+        if (_executionLog.Items.Count >= 160) _executionLog.Items.RemoveAt(0);
+        var entry = DateTime.Now.ToString("HH:mm:ss", CultureInfo.InvariantCulture) + "  " + message;
+        _executionLog.Items.Add(entry);
+        _executionLog.ScrollIntoView(entry);
+    }
+
     private void Pause()
     {
         if (_request is null || _pauseGate is not null || _tapGate is not null) return;
         _pauseGate = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        _status.Text = L("PausePending"); UpdateControls();
+        _status.Text = L("PausePending"); AppendLog(_status.Text); UpdateControls();
     }
     private void Resume()
     {
@@ -210,6 +242,8 @@ internal sealed class DTouchFlowWindow : Window
         if (_request is not null || _steps.Count == 0) return;
         if (!_current()) { _status.Text = L("Device"); return; }
         _deviceLost = false;
+        _executionLog.Items.Clear();
+        _logTitle.Visibility = _executionLog.Visibility = Visibility.Collapsed;
         var document = Snapshot();
         using var request = new CancellationTokenSource();
         _request = request; UpdateControls(); _deviceTimer.Start();
@@ -225,6 +259,7 @@ internal sealed class DTouchFlowWindow : Window
                 token.ThrowIfCancellationRequested();
                 _list.SelectedIndex = index;
                 _status.Text = F("Progress", index + 1, document.Steps.Length, KindName(step.Kind));
+                AppendLog(F("LogStart", index + 1, KindName(step.Kind)));
             }, _readText, async (step, token) =>
             {
                 _manualGate = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -239,7 +274,7 @@ internal sealed class DTouchFlowWindow : Window
                 {
                     _tapGate = new(TaskCreationOptions.RunContinuationsAsynchronously);
                     _targetPreview.Source = snapshot;
-                    _targetPreview.Visibility = Visibility.Visible;
+                    _targetPreview.Visibility = _previewHint.Visibility = Visibility.Visible;
                     _status.Text = F("ConfirmHint", context);
                     UpdateControls();
                     try { await _tapGate.Task.WaitAsync(ct); ct.ThrowIfCancellationRequested(); }
@@ -247,20 +282,21 @@ internal sealed class DTouchFlowWindow : Window
                     {
                         _tapGate = null;
                         _targetPreview.Source = null;
-                        _targetPreview.Visibility = Visibility.Collapsed;
+                        _targetPreview.Visibility = _previewHint.Visibility = Visibility.Collapsed;
                         if (!_closed) UpdateControls();
                     }
                 }, token);
-            });
-            if (!_closed) _status.Text = L("Completed");
+            }, after: (index, step) => AppendLog(F("LogDone", index + 1, KindName(step.Kind))));
+            if (!_closed) { _status.Text = L("Completed"); AppendLog(_status.Text); }
         }
         catch (OperationCanceledException) when (request.IsCancellationRequested)
-        { if (!_closed) _status.Text = L(_deviceLost ? "Device" : "Stopped"); }
+        { if (!_closed) { _status.Text = L(_deviceLost ? "Device" : "Stopped"); AppendLog(_status.Text); } }
         catch (TimeoutException)
-        { if (!_closed) _status.Text = L("Timeout"); }
+        { if (!_closed) { _status.Text = L("Timeout"); AppendLog(_status.Text); } }
         catch (Exception error) when (error is not OutOfMemoryException)
         {
             if (!_closed) _status.Text = F("Failed", error is InvalidOperationException ? error.Message : L("Invalid"));
+            AppendLog(F("Failed", error is InvalidOperationException ? L("Device") : L("Invalid")));
             DiagnosticLogger.Warning("workflow", "run_failed", ("type", error.GetType().Name));
         }
         finally

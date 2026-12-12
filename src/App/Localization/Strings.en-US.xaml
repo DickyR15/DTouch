@@ -2286,6 +2286,10 @@ Pair, select and save.</system:String>
     <sys:String x:Key="DTouchFlowConfirmHint">Found “{0}”. Verify the phone screen and target, then confirm. Complete final ordering and payment manually.</sys:String>
     <sys:String x:Key="DTouchFlowTapBlocked">Text is ambiguous, the screen changed, or touch was not confirmed. Check the phone; the workflow stopped.</sys:String>
     <sys:String x:Key="DTouchFlowFinding">Looking for text: {0}</sys:String>
+    <sys:String x:Key="DTouchFlowLogTitle">Execution log</sys:String>
+    <sys:String x:Key="DTouchFlowLogStart">Step {0} started: {1}</sys:String>
+    <sys:String x:Key="DTouchFlowLogDone">Step {0} completed ({1})</sys:String>
+    <sys:String x:Key="DTouchFlowPreviewHint">The outline and crosshair mark the confirmed text location in a snapshot, not a live view.</sys:String>
     <system:String x:Key="ProjectionAudioTitle">Mirroring audio output</system:String>
     <system:String x:Key="ProjectionAudioWindows">Windows</system:String>
     <system:String x:Key="ProjectionAudioDevice">Phone only</system:String>

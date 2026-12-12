@@ -65,7 +65,7 @@ public partial class MainWindow
                 if (bounds.IsEmpty)
                     throw new InvalidOperationException(LocalizationService.Get("DTouchFlowTapBlocked"));
                 var selected = page.Text[match.Start..match.End];
-                var snapshot = ScreenshotService.CreateBitmap(frame);
+                var snapshot = DTouchFlowPreview.Create(ScreenshotService.CreateBitmap(frame), bounds);
                 // Show the entire frame and OCR line before granting one touch.
                 await confirm(match.Context, snapshot, token);
                 token.ThrowIfCancellationRequested();

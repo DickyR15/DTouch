@@ -81,7 +81,8 @@ internal static class DTouchFlow
         Func<DTouchFlowStep, CancellationToken, Task<bool>> readText,
         Func<DTouchFlowStep, CancellationToken, Task> manual,
         CancellationToken cancellation,
-        Func<DTouchFlowStep, CancellationToken, Task>? confirmText = null)
+        Func<DTouchFlowStep, CancellationToken, Task>? confirmText = null,
+        Action<int, DTouchFlowStep>? after = null)
     {
         Validate(document);
         if (document.Steps.Any(step => step.Kind == DTouchFlowKind.ConfirmText) && confirmText is null)
@@ -95,6 +96,8 @@ internal static class DTouchFlow
             if (step.Kind == DTouchFlowKind.Wait)
             {
                 await Task.Delay(TimeSpan.FromSeconds(step.Seconds), cancellation);
+                cancellation.ThrowIfCancellationRequested();
+                after?.Invoke(index, step);
                 continue;
             }
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
@@ -118,6 +121,8 @@ internal static class DTouchFlow
             {
                 throw new TimeoutException("DTouchFlowTimeout");
             }
+            cancellation.ThrowIfCancellationRequested();
+            after?.Invoke(index, step);
         }
     }
 }
