@@ -2290,6 +2290,15 @@ BluetoothとAssistiveTouchが必要です。
     <sys:String x:Key="DTouchFlowLogStart">手順 {0} 開始：{1}</sys:String>
     <sys:String x:Key="DTouchFlowLogDone">手順 {0} 完了（{1}）</sys:String>
     <sys:String x:Key="DTouchFlowPreviewHint">枠と十字は確認対象の文字位置を示します。ライブ映像ではありません。</sys:String>
+    <sys:String x:Key="DTouchFlowRegionSelect">OCR 領域を選択</sys:String>
+    <sys:String x:Key="DTouchFlowRegionClear">領域を解除</sys:String>
+    <sys:String x:Key="DTouchFlowRegionFull">検索範囲：画面全体</sys:String>
+    <sys:String x:Key="DTouchFlowRegionSummary">検索範囲：{0:P0}, {1:P0} から {2:P0}, {3:P0}</sys:String>
+    <sys:String x:Key="DTouchFlowRegionHint">端末画面のスナップショットで領域をドラッグして適用してください。端末への入力は送信しません。</sys:String>
+    <sys:String x:Key="DTouchFlowRegionApply">領域を適用</sys:String>
+    <sys:String x:Key="DTouchFlowRegionCancel">キャンセル</sys:String>
+    <sys:String x:Key="DTouchFlowRegionCaptureFailed">領域設定用の画面を取得できません。端末の接続を確認してください。</sys:String>
+    <sys:String x:Key="DTouchFlowRegionLabel">領域</sys:String>
     <system:String x:Key="ProjectionAudioTitle">ミラーリングの音声出力</system:String>
     <system:String x:Key="ProjectionAudioWindows">Windows</system:String>
     <system:String x:Key="ProjectionAudioDevice">iPhone のみ</system:String>

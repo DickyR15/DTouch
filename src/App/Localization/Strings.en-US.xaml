@@ -2290,6 +2290,15 @@ Pair, select and save.</system:String>
     <sys:String x:Key="DTouchFlowLogStart">Step {0} started: {1}</sys:String>
     <sys:String x:Key="DTouchFlowLogDone">Step {0} completed ({1})</sys:String>
     <sys:String x:Key="DTouchFlowPreviewHint">The outline and crosshair mark the confirmed text location in a snapshot, not a live view.</sys:String>
+    <sys:String x:Key="DTouchFlowRegionSelect">Select OCR region</sys:String>
+    <sys:String x:Key="DTouchFlowRegionClear">Clear region</sys:String>
+    <sys:String x:Key="DTouchFlowRegionFull">Search region: full screen</sys:String>
+    <sys:String x:Key="DTouchFlowRegionSummary">Search region: {0:P0}, {1:P0} to {2:P0}, {3:P0}</sys:String>
+    <sys:String x:Key="DTouchFlowRegionHint">Drag a region on the phone snapshot, then apply. This does not send phone input.</sys:String>
+    <sys:String x:Key="DTouchFlowRegionApply">Apply region</sys:String>
+    <sys:String x:Key="DTouchFlowRegionCancel">Cancel</sys:String>
+    <sys:String x:Key="DTouchFlowRegionCaptureFailed">Cannot capture a region preview. Check the device connection.</sys:String>
+    <sys:String x:Key="DTouchFlowRegionLabel">Region</sys:String>
     <system:String x:Key="ProjectionAudioTitle">Mirroring audio output</system:String>
     <system:String x:Key="ProjectionAudioWindows">Windows</system:String>
     <system:String x:Key="ProjectionAudioDevice">Phone only</system:String>

@@ -2290,6 +2290,15 @@
     <sys:String x:Key="DTouchFlowLogStart">步骤 {0} 开始：{1}</sys:String>
     <sys:String x:Key="DTouchFlowLogDone">步骤 {0} 完成（{1}）</sys:String>
     <sys:String x:Key="DTouchFlowPreviewHint">方框和十字标示本次确认的文字位置，并非实时画面。</sys:String>
+    <sys:String x:Key="DTouchFlowRegionSelect">框选识别区域</sys:String>
+    <sys:String x:Key="DTouchFlowRegionClear">清除区域</sys:String>
+    <sys:String x:Key="DTouchFlowRegionFull">识别范围：全屏</sys:String>
+    <sys:String x:Key="DTouchFlowRegionSummary">识别范围：{0:P0}, {1:P0} 至 {2:P0}, {3:P0}</sys:String>
+    <sys:String x:Key="DTouchFlowRegionHint">在手机画面快照上拖动框选范围，再按应用。此操作不会操作手机。</sys:String>
+    <sys:String x:Key="DTouchFlowRegionApply">应用区域</sys:String>
+    <sys:String x:Key="DTouchFlowRegionCancel">取消</sys:String>
+    <sys:String x:Key="DTouchFlowRegionCaptureFailed">无法获取区域设置画面，请确认设备连接。</sys:String>
+    <sys:String x:Key="DTouchFlowRegionLabel">区域</sys:String>
     <system:String x:Key="ProjectionAudioTitle">投屏声音输出</system:String>
     <system:String x:Key="ProjectionAudioWindows">Windows</system:String>
     <system:String x:Key="ProjectionAudioDevice">仅手机</system:String>
