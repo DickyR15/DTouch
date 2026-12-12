@@ -36,46 +36,97 @@ internal static class DTouchSelectionReview
     {
         if (!ValidSize(width, height) || pixels.Length != width * height * 4)
             return DTouchSelectionState.Unknown;
-        int core = 0, ring = 0, coreOrange = 0, coreWhite = 0,
-            ringOrange = 0, ringWhite = 0, ringGray = 0;
-        for (var y = 0; y < height; y++)
-        for (var x = 0; x < width; x++)
+        // The user's rectangle is a crop, not the control's geometry. Locate
+        // the colored footprint only inside that manually selected crop.
+        var orange = new bool[width * height];
+        var gray = new bool[orange.Length];
+        var light = new bool[orange.Length];
+        var white = new bool[orange.Length];
+        for (var p = 0; p < orange.Length; p++)
         {
-            var dx = (x + 0.5 - width / 2d) / (width / 2d);
-            var dy = (y + 0.5 - height / 2d) / (height / 2d);
-            var distance = dx * dx + dy * dy;
-            var i = (y * width + x) * 4;
+            var i = p * 4;
             if (pixels[i + 3] < 240) return DTouchSelectionState.Unknown;
             int b = pixels[i], g = pixels[i + 1], r = pixels[i + 2];
-            var orange = r >= 130 && r - g >= 40 && r - b >= 40;
             var min = Math.Min(r, Math.Min(g, b));
             var max = Math.Max(r, Math.Max(g, b));
-            var white = min >= 220;
-            var gray = max - min <= 25 && r + g + b is >= 180 and <= 630;
-            if (distance < 0.64 * 0.64)
-            {
-                core++;
-                if (orange) coreOrange++;
-                if (white) coreWhite++;
-            }
-            else if (distance > 0.68 * 0.68 && distance < 0.99 * 0.99)
-            {
-                ring++;
-                if (orange) ringOrange++;
-                if (white) ringWhite++;
-                if (gray) ringGray++;
-            }
+            orange[p] = r >= 130 && r - g >= 40 && r - b >= 40;
+            gray[p] = max - min <= 30 && min >= 50 && max <= 225;
+            light[p] = min >= 200;
+            white[p] = min >= 220;
         }
-        if (core == 0 || ring == 0) return DTouchSelectionState.Unknown;
-        var co = (double)coreOrange / core;
-        var cw = (double)coreWhite / core;
-        var ro = (double)ringOrange / ring;
-        var rw = (double)ringWhite / ring;
-        var rg = (double)ringGray / ring;
-        if (co >= 0.55 && cw is >= 0.035 and <= 0.4 && ro >= 0.35)
-            return DTouchSelectionState.Selected;
-        if (cw >= 0.9 && co <= 0.03 && rg >= 0.12 && rw >= 0.2)
-            return DTouchSelectionState.Unselected;
-        return DTouchSelectionState.Unknown;
+        var selected = Matches(orange, true);
+        var unselected = Matches(gray, false);
+        return selected == unselected ? DTouchSelectionState.Unknown :
+            selected ? DTouchSelectionState.Selected : DTouchSelectionState.Unselected;
+
+        bool Matches(bool[] mask, bool filled)
+        {
+            int left = width, top = height, right = 0, bottom = 0, count = 0;
+            for (var y = 0; y < height; y++)
+            for (var x = 0; x < width; x++)
+            {
+                if (!mask[y * width + x]) continue;
+                left = Math.Min(left, x); top = Math.Min(top, y);
+                right = Math.Max(right, x + 1); bottom = Math.Max(bottom, y + 1);
+                count++;
+            }
+            var w = right - left;
+            var h = bottom - top;
+            // Reject clipped controls, tiny marks and implausible geometry.
+            if (count == 0 || w < 12 || h < 12 ||
+                (double)w / h is < 0.78 or > 1.28 ||
+                (double)w / width < 0.30 || (double)h / height < 0.30 ||
+                left < 1 || top < 1 || right >= width || bottom >= height)
+                return false;
+
+            int core = 0, coreOrange = 0, coreLight = 0, ring = 0, ringColor = 0;
+            int outsideColor = 0, near = 0, nearWhite = 0, sectors = 0;
+            var cx = (left + right) / 2d;
+            var cy = (top + bottom) / 2d;
+            for (var y = 0; y < height; y++)
+            for (var x = 0; x < width; x++)
+            {
+                var dx = (x + 0.5 - cx) / (w / 2d);
+                var dy = (y + 0.5 - cy) / (h / 2d);
+                var d = dx * dx + dy * dy;
+                var p = y * width + x;
+                if (d < 0.65 * 0.65)
+                {
+                    core++;
+                    if (orange[p]) coreOrange++;
+                    if (light[p]) coreLight++;
+                }
+                else if (d >= 0.70 * 0.70 && d <= 1.12 * 1.12)
+                {
+                    ring++;
+                    if (mask[p])
+                    {
+                        ringColor++;
+                        var sector = (int)((Math.Atan2(dy, dx) + Math.PI) * 4 / Math.PI) % 8;
+                        sectors |= 1 << sector;
+                    }
+                }
+                if (d > 1.12 * 1.12)
+                {
+                    if (mask[p]) outsideColor++;
+                    if (d <= 1.45 * 1.45)
+                    {
+                        near++;
+                        if (white[p]) nearWhite++;
+                    }
+                }
+            }
+            // All angular sectors must contribute; a square, stray mark or
+            // ambiguous crop should not be accepted just for its color.
+            if (core == 0 || ring == 0 || near == 0 || sectors != 255 ||
+                (double)outsideColor / count > 0.08 || (double)nearWhite / near < 0.70)
+                return false;
+            var co = (double)coreOrange / core;
+            var cl = (double)coreLight / core;
+            var rc = (double)ringColor / ring;
+            return filled
+                ? co >= 0.48 && cl is >= 0.025 and <= 0.45 && rc >= 0.40
+                : cl >= 0.85 && co <= 0.02 && rc >= 0.045;
+        }
     }
 }

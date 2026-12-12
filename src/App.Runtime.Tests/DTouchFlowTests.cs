@@ -115,6 +115,40 @@ internal static partial class Program
         check(DTouchSelectionReview.ClassifyBgra(ControlPixels(2), 68, 68) == DTouchSelectionState.Unknown &&
             DTouchSelectionReview.ClassifyBgra(ControlPixels(3), 68, 68) == DTouchSelectionState.Unknown,
             "Ambiguous solid controls must not be classified");
+        // Recreate the larger, slightly off-center framing reported by the
+        // user, without storing any of their original screenshots.
+        static byte[] PaddedControl(int kind)
+        {
+            const int width = 112, height = 104;
+            var bytes = new byte[width * height * 4];
+            for (var y = 0; y < height; y++)
+            for (var x = 0; x < width; x++)
+            {
+                var dx = (x + 0.5 - 61) / 24;
+                var dy = (y + 0.5 - 48) / 24;
+                var d = dx * dx + dy * dy;
+                var i = (y * width + x) * 4;
+                byte r = 255, g = 255, b = 255;
+                var mark = (Math.Abs(dy - (dx + 0.12)) < 0.10 && dx is >= -0.48 and <= -0.12) ||
+                    (Math.Abs(dy + 0.85 * dx - 0.15) < 0.10 && dx is > -0.12 and <= 0.48);
+                if ((kind == 0 && d < 1 && !mark) ||
+                    (kind == 2 && d < 1) ||
+                    (kind == 3 && Math.Abs(dx) < 1 && Math.Abs(dy) < 1 && !mark) ||
+                    (kind == 4 && ((d < 1 && !mark) || ((x - 10) * (x - 10) + (y - 10) * (y - 10) < 36))))
+                { r = 238; g = 77; b = 45; }
+                else if (kind == 1 && d is > 0.84 and < 1)
+                { r = g = b = 150; }
+                bytes[i] = b; bytes[i + 1] = g; bytes[i + 2] = r; bytes[i + 3] = 255;
+            }
+            return bytes;
+        }
+        check(DTouchSelectionReview.ClassifyBgra(PaddedControl(0), 112, 104) == DTouchSelectionState.Selected,
+            "Selected review must tolerate manual padding and offset");
+        check(DTouchSelectionReview.ClassifyBgra(PaddedControl(1), 112, 104) == DTouchSelectionState.Unselected,
+            "Thin gray ring with padding must remain recognizable");
+        foreach (var kind in new[] { 2, 3, 4 })
+            check(DTouchSelectionReview.ClassifyBgra(PaddedControl(kind), 112, 104) == DTouchSelectionState.Unknown,
+                "Ambiguous padded solid circle, square or multiple marks must remain unknown");
         var source = System.Windows.Media.Imaging.BitmapSource.Create(100, 200, 96, 96,
             System.Windows.Media.PixelFormats.Bgra32, null, new byte[100 * 200 * 4], 400);
         source.Freeze();
