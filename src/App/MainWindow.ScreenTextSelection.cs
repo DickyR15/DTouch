@@ -6,6 +6,7 @@ using IPhoneMirror.App.Interop;
 using IPhoneMirror.App.Localization;
 using IPhoneMirror.App.Models;
 using IPhoneMirror.App.Services;
+using IPhoneMirror.App.Services.Automation;
 using IPhoneMirror.App.Windows;
 
 namespace IPhoneMirror.App;
@@ -115,7 +116,38 @@ public partial class MainWindow
                 return new(picture, picture);
             }
 
-            selection = new ScreenTextSelectionWindow(window, bitmap, PreviewBounds, Current, Clipboard.SetText, mask);
+            // Limit initial touch integration to the main, unrotated native
+            // preview. Independent and media-cast overlays remain read-only.
+            Func<string, Rect, CancellationToken, Task<bool>>? tap = null;
+            if (!mediaCast && independent is null && window == _windowSource?.Handle && rotation == 0)
+            {
+                tap = async (text, bounds, token) =>
+                {
+                    if (!Current() || !ReferenceEquals(_screenTextSelection, selection)) return false;
+                    EnsureAutomationHost(); // construct only; do not start HTTP
+                    var sent = await _automationService!.TapFromOcrAsync(AutomationDeviceId.Encode(source),
+                        async (target, ct) =>
+                        {
+                            if (!Current() || !ReferenceEquals(_screenTextSelection, selection)) return null;
+                            var fresh = await target.Capture(ct);
+                            if (fresh is null || fresh.Width != frame.Width || fresh.Height != frame.Height) return null;
+                            var page = await Task.Run(() => ScreenTextRecognition.ReadPageAsync(fresh, ct), ct);
+                            ct.ThrowIfCancellationRequested();
+                            if (!Current() || !page.TryLocateStableMatch(text, bounds, out var point)) return null;
+                            // Reject any frame change during OCR, even a benign
+                            // animation. Never tap using stale screenshot coordinates.
+                            var latest = await target.Capture(ct);
+                            ct.ThrowIfCancellationRequested();
+                            if (!Current() || !ReferenceEquals(_screenTextSelection, selection) ||
+                                latest is null || !SameOcrFrame(fresh, latest)) return null;
+                            if (point.X < 0 || point.Y < 0 || point.X >= latest.Width || point.Y >= latest.Height)
+                                return null;
+                            return (point.X, point.Y);
+                        }, token);
+                    return sent;
+                };
+            }
+            selection = new ScreenTextSelectionWindow(window, bitmap, PreviewBounds, Current, Clipboard.SetText, mask, tap);
             _screenTextSelection = selection;
             selection.Closed += (_, _) =>
             {
@@ -148,6 +180,10 @@ public partial class MainWindow
             }
         }
     }
+
+    internal static bool SameOcrFrame(VideoFrame first, VideoFrame second) =>
+        first.Width == second.Width && first.Height == second.Height && first.Stride == second.Stride &&
+        first.Pixels.AsSpan().SequenceEqual(second.Pixels.AsSpan());
 
     private VideoFrame? CaptureMediaCastSelectionFrame()
     {

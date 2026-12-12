@@ -2244,6 +2244,10 @@ BluetoothとAssistiveTouchが必要です。
     <sys:String x:Key="ScreenTextFindEmpty">一致する文字がありません。</sys:String>
     <sys:String x:Key="ScreenTextFindCount">{0} 件（先頭 200 件を表示）</sys:String>
     <sys:String x:Key="ScreenTextFindResult">{0}. {1}</sys:String>
+    <sys:String x:Key="ScreenTextTapConfirm">選択した文字のタップを確認</sys:String>
+    <sys:String x:Key="ScreenTextTapVerifying">現在の画面を再認識中… Esc で中止。</sys:String>
+    <sys:String x:Key="ScreenTextTapFailed">タップを中止したか、結果を確認できません。再試行前に実際の画面を確認してください。</sys:String>
+    <sys:String x:Key="ScreenTextTapSent">タッチを送信しました。端末で結果を確認してください。</sys:String>
     <system:String x:Key="ProjectionAudioTitle">ミラーリングの音声出力</system:String>
     <system:String x:Key="ProjectionAudioWindows">Windows</system:String>
     <system:String x:Key="ProjectionAudioDevice">iPhone のみ</system:String>

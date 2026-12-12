@@ -64,6 +64,30 @@ internal sealed class ScreenTextPage
         return matches;
     }
 
+    internal Rect MatchBounds(SearchMatch match)
+    {
+        var bounds = Rect.Empty;
+        foreach (var rect in Highlights(match.Start, match.End)) bounds.Union(rect);
+        return bounds;
+    }
+
+    // A repeated, moved or unlocatable label is not a valid touch target.
+    internal bool TryLocateStableMatch(string text, Rect original, out Point center)
+    {
+        center = default;
+        if (original.IsEmpty) return false;
+        var matches = Find(text, exact: false, limit: 2);
+        if (matches.Count != 1) return false;
+        var fresh = MatchBounds(matches[0]);
+        const double tolerance = 12;
+        if (fresh.IsEmpty || Math.Abs(fresh.Left - original.Left) > tolerance ||
+            Math.Abs(fresh.Top - original.Top) > tolerance ||
+            Math.Abs(fresh.Right - original.Right) > tolerance ||
+            Math.Abs(fresh.Bottom - original.Bottom) > tolerance) return false;
+        center = new Point(fresh.Left + fresh.Width / 2, fresh.Top + fresh.Height / 2);
+        return double.IsFinite(center.X) && double.IsFinite(center.Y);
+    }
+
     internal string Text { get; }
     internal IReadOnlyList<Word> Words { get; }
 

@@ -41,6 +41,10 @@ internal static partial class Program
             Check(textPage.Find("不存在", false).Count == 0 && textPage.Find("", false).Count == 0, "OCR empty/no-match search failed");
             Check(textPage.Find("網路", false, 1).Count == 1, "OCR result limit failed");
             Check(textPage.Highlights(partial[1].Start, partial[1].End).Single() == new Rect(0, 20, 20, 10), "OCR search highlight bounds failed");
+            Check(!textPage.TryLocateStableMatch("網路", new Rect(24, 0, 20, 10), out _), "OCR tap must reject duplicate matches");
+            Check(textPage.TryLocateStableMatch("Wi-Fi", new Rect(0, 40, 50, 10), out var tapPoint) && tapPoint == new Point(25, 45), "OCR tap center failed");
+            Check(!textPage.TryLocateStableMatch("Wi-Fi", new Rect(0, 0, 50, 10), out _), "OCR tap must reject moved text");
+            Check(!textPage.TryLocateStableMatch("missing", new Rect(0, 40, 50, 10), out _), "OCR tap must reject missing text");
             var defaults = new UpdateSettingsStore(Path.Combine(directory, "fresh.json")).Load(persistMigrations: false);
             Check(defaults.Language == "zh-TW" && defaults.Theme == AppTheme.Dark && !defaults.CheckOnStartup,
                 "DTouch fresh preferences must default to Taiwan Traditional Chinese, dark theme and disabled upstream checks.");

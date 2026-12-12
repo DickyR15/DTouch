@@ -2244,6 +2244,10 @@ Pair, select and save.</system:String>
     <sys:String x:Key="ScreenTextFindEmpty">No matching text.</sys:String>
     <sys:String x:Key="ScreenTextFindCount">{0} matches (first 200 shown)</sys:String>
     <sys:String x:Key="ScreenTextFindResult">{0}. {1}</sys:String>
+    <sys:String x:Key="ScreenTextTapConfirm">Confirm tap on selected text</sys:String>
+    <sys:String x:Key="ScreenTextTapVerifying">Rechecking live text… Esc cancels.</sys:String>
+    <sys:String x:Key="ScreenTextTapFailed">Tap blocked or not confirmed. Check the live screen before retrying.</sys:String>
+    <sys:String x:Key="ScreenTextTapSent">Touch sent. Verify the result on the phone.</sys:String>
     <system:String x:Key="ProjectionAudioTitle">Mirroring audio output</system:String>
     <system:String x:Key="ProjectionAudioWindows">Windows</system:String>
     <system:String x:Key="ProjectionAudioDevice">Phone only</system:String>

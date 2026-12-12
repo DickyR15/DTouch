@@ -33,6 +33,9 @@ internal sealed class ScreenTextSelectionWindow : Window
     private readonly Button _selectAll;
     private readonly ScreenTextSelectionSurface _surface;
     private readonly Button _find;
+    private readonly Button _tap;
+    private readonly Func<string, Rect, CancellationToken, Task<bool>>? _tapMatch;
+    private CancellationTokenSource? _tapRequest;
     private readonly StackPanel _searchPanel;
     private readonly TextBox _query;
     private readonly CheckBox _exact;
@@ -49,12 +52,14 @@ internal sealed class ScreenTextSelectionWindow : Window
     private int _copyVersion;
 
     internal ScreenTextSelectionWindow(nint owner, BitmapSource image, Func<ScreenTextPreviewBounds> previewBounds,
-        Func<bool> isCurrent, Action<string> copyText, Brush? screenMask = null)
+        Func<bool> isCurrent, Action<string> copyText, Brush? screenMask = null,
+        Func<string, Rect, CancellationToken, Task<bool>>? tapMatch = null)
     {
         _owner = owner;
         _previewBounds = previewBounds;
         _isCurrent = isCurrent;
         _copyText = copyText;
+        _tapMatch = tapMatch;
         Title = LocalizationService.Get("CopyScreenText");
         Style = new Style(typeof(Window));
         WindowStyle = WindowStyle.None;
@@ -125,6 +130,12 @@ internal sealed class ScreenTextSelectionWindow : Window
         _searchPanel.Children.Add(_exact);
         _searchPanel.Children.Add(_searchStatus);
         _searchPanel.Children.Add(_results);
+        _tap = ToolbarButton("ScreenTextTapConfirm", "ScreenTextTapConfirm",
+            "M2,7 L6,11 L13,2", primary: true);
+        _tap.Visibility = _tapMatch is null ? Visibility.Collapsed : Visibility.Visible;
+        _tap.IsEnabled = false;
+        _tap.Click += async (_, _) => await TapSelectedAsync();
+        _searchPanel.Children.Add(_tap);
         _query.TextChanged += (_, _) => RefreshSearch();
         _exact.Checked += (_, _) => RefreshSearch();
         _exact.Unchecked += (_, _) => RefreshSearch();
@@ -132,6 +143,7 @@ internal sealed class ScreenTextSelectionWindow : Window
         {
             if (!_refreshingSearch && _results.SelectedIndex >= 0 && _results.SelectedIndex < _matches.Count)
                 _surface.SelectMatch(_matches[_results.SelectedIndex]);
+            UpdateTapEnabled();
         };
         _find.Click += (_, _) => ToggleSearch();
         var toolbarContent = new StackPanel();
@@ -159,6 +171,7 @@ internal sealed class ScreenTextSelectionWindow : Window
         Closed += (_, _) =>
         {
             _closed = true;
+            _tapRequest?.Cancel();
             _timer.Stop();
         };
     }
@@ -195,6 +208,7 @@ internal sealed class ScreenTextSelectionWindow : Window
         _closing = true;
         base.OnClosing(e);
         if (e.Cancel) _closing = false;
+        else _tapRequest?.Cancel();
     }
 
     internal void SetPage(ScreenTextPage page)
@@ -244,8 +258,61 @@ internal sealed class ScreenTextSelectionWindow : Window
             _results.SelectedIndex = displayed > 0 ? 0 : -1;
             _surface.SelectMatch(displayed > 0 ? _matches[0] : null);
         }
-        finally { _refreshingSearch = false; }
+        finally { _refreshingSearch = false; UpdateTapEnabled(); }
         if (!_lastBounds.IsEmpty) _ = UpdatePlacement();
+    }
+
+    private void UpdateTapEnabled()
+    {
+        _tap.IsEnabled = _tapMatch is not null && _tapRequest is null && _ready &&
+            _results.SelectedIndex >= 0 && _results.SelectedIndex < _matches.Count;
+    }
+
+    private async Task TapSelectedAsync()
+    {
+        var index = _results.SelectedIndex;
+        if (_tapMatch is null || _page is null || _tapRequest is not null ||
+            index < 0 || index >= _matches.Count || !_isCurrent()) return;
+        var match = _matches[index];
+        var text = _page.Text[match.Start..match.End];
+        var bounds = _page.MatchBounds(match);
+        if (bounds.IsEmpty) return;
+        using var request = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        _tapRequest = request;
+        _searchPanel.IsEnabled = false;
+        _find.IsEnabled = false;
+        _selectAll.IsEnabled = false;
+        _copy.IsEnabled = false;
+        _surface.IsHitTestVisible = false;
+        UpdateTapEnabled();
+        _searchStatus.Text = LocalizationService.Get("ScreenTextTapVerifying");
+        try
+        {
+            var sent = await _tapMatch(text, bounds, request.Token);
+            if (!_closed && !_closing)
+            {
+                if (sent) Dismiss();
+                else _searchStatus.Text = LocalizationService.Get("ScreenTextTapFailed");
+            }
+        }
+        catch (Exception error) when (error is not OutOfMemoryException)
+        {
+            if (!_closed && !_closing) _searchStatus.Text = LocalizationService.Get("ScreenTextTapFailed");
+            DiagnosticLogger.Warning("ocr", "tap_not_confirmed", ("type", error.GetType().Name));
+        }
+        finally
+        {
+            _tapRequest = null;
+            if (!_closed && !_closing)
+            {
+                _searchPanel.IsEnabled = true;
+                _find.IsEnabled = _ready;
+                _selectAll.IsEnabled = _ready;
+                _surface.IsHitTestVisible = true;
+                _copy.IsEnabled = !string.IsNullOrWhiteSpace(_surface.Selection);
+                UpdateTapEnabled();
+            }
+        }
     }
 
     internal void SetStatus(string? text)
@@ -273,6 +340,7 @@ internal sealed class ScreenTextSelectionWindow : Window
             e.Handled = true;
             Dismiss();
         }
+        else if (_tapRequest is not null) { e.Handled = true; }
         else if (_ready && Keyboard.Modifiers == ModifierKeys.Control)
         {
             if (e.Key == Key.F)

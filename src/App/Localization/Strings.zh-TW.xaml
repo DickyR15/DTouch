@@ -2244,6 +2244,10 @@
     <sys:String x:Key="ScreenTextFindEmpty">找不到符合的文字。</sys:String>
     <sys:String x:Key="ScreenTextFindCount">找到 {0} 筆（最多顯示 200 筆）</sys:String>
     <sys:String x:Key="ScreenTextFindResult">{0}. {1}</sys:String>
+    <sys:String x:Key="ScreenTextTapConfirm">確認點擊所選文字</sys:String>
+    <sys:String x:Key="ScreenTextTapVerifying">正在重新確認即時畫面文字… Esc 可取消。</sys:String>
+    <sys:String x:Key="ScreenTextTapFailed">已停止或無法確認點擊結果。請先檢查手機即時畫面再重試。</sys:String>
+    <sys:String x:Key="ScreenTextTapSent">已送出觸控，請確認手機操作結果。</sys:String>
     <system:String x:Key="ProjectionAudioTitle">投影聲音輸出</system:String>
     <system:String x:Key="ProjectionAudioWindows">Windows</system:String>
     <system:String x:Key="ProjectionAudioDevice">僅手機</system:String>
