@@ -2299,6 +2299,12 @@ BluetoothとAssistiveTouchが必要です。
     <sys:String x:Key="DTouchFlowRegionCancel">キャンセル</sys:String>
     <sys:String x:Key="DTouchFlowRegionCaptureFailed">領域設定用の画面を取得できません。端末の接続を確認してください。</sys:String>
     <sys:String x:Key="DTouchFlowRegionLabel">領域</sys:String>
+    <sys:String x:Key="DTouchFlowWaitAllText">すべての文字を待機</sys:String>
+    <sys:String x:Key="DTouchFlowWaitAnyText">いずれかの文字を待機</sys:String>
+    <sys:String x:Key="DTouchFlowConditionHint">2～8 個の文字列を | で区切る</sys:String>
+    <sys:String x:Key="DTouchFlowReviewAmounts">読み取り専用 OCR 金額確認</sys:String>
+    <sys:String x:Key="DTouchFlowReviewHint">OCR が認識した金額・割引の文字です。端末画面と照合してください。確定金額ではありません。</sys:String>
+    <sys:String x:Key="DTouchFlowReviewEmpty">金額または割引の文字が見つかりません。</sys:String>
     <system:String x:Key="ProjectionAudioTitle">ミラーリングの音声出力</system:String>
     <system:String x:Key="ProjectionAudioWindows">Windows</system:String>
     <system:String x:Key="ProjectionAudioDevice">iPhone のみ</system:String>

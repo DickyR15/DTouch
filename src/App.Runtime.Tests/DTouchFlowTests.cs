@@ -52,6 +52,27 @@ internal static partial class Program
             throw new Exception("Region accepted for non-OCR step");
         }
         catch (InvalidDataException) { }
+        var all = new DTouchFlowStep(DTouchFlowKind.WaitAllText, "Wi-Fi|設定", 2);
+        var any = all with { Kind = DTouchFlowKind.WaitAnyText };
+        check(!DTouchFlow.TextConditionMet(all, page, null) && DTouchFlow.TextConditionMet(any, page, null),
+            "All/any conditions failed");
+        check(!DTouchFlow.TextConditionMet(any, page, new System.Windows.Rect(80, 0, 20, 20)),
+            "Conditions must respect region");
+        check(DTouchFlow.Parse(DTouchFlow.Serialize(new(1, [all, any]))).Steps.SequenceEqual(new[] { all, any }),
+            "Multi-condition JSON round trip");
+        foreach (var invalid in new[] { "Wi-Fi", "Wi-Fi||設定", "Wi-Fi|wi-fi", "a|b|c|d|e|f|g|h|i" })
+        {
+            try
+            {
+                DTouchFlow.Validate(new(1, [all with { Text = invalid }]));
+                throw new Exception("Invalid conditions accepted");
+            }
+            catch (InvalidDataException) { }
+        }
+        // Transcribed example lines, not an actual image OCR result.
+        var review = DTouchAmountReview.ExtractLines("選擇優惠券\n8.8 折 最高折抵 $1,000\n低消 $3,000\n已使用 86%\n享 -$504 折扣\n總付款金額 $3,645\n付款方式");
+        check(review.SequenceEqual(new[] { "8.8 折 最高折抵 $1,000", "低消 $3,000", "享 -$504 折扣", "總付款金額 $3,645" }),
+            "Read-only amount extraction failed");
         var source = System.Windows.Media.Imaging.BitmapSource.Create(100, 200, 96, 96,
             System.Windows.Media.PixelFormats.Bgra32, null, new byte[100 * 200 * 4], 400);
         source.Freeze();
