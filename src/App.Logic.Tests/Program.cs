@@ -1093,9 +1093,19 @@ var appProject = XDocument.Load(Path.Combine(sourceDirectory, "App",
 var appVersion = appProject.Descendants("Version").Single().Value.Trim();
 Equal(true, SemanticVersion.TryParse(appVersion, out var parsedAppVersion),
     "application project declares a valid semantic version");
+// DTouch has its own version sequence. The retained upstream manifest is
+// reference data, not a DTouch update feed. Keep validating its provenance
+// and pinned asset digest; do not compare unrelated product versions.
+var upstreamManifestBaseline = SemanticVersion.Parse("1.8.5-pre7");
 Equal(true, repositoryRelease is not null &&
-            repositoryRelease.Version <= parsedAppVersion,
-    "repository update manifest does not advertise a version newer than the application");
+            repositoryRelease.Version <= upstreamManifestBaseline,
+    "retained upstream manifest does not advertise a version newer than the upstream baseline");
+var dtouchUpdateGateCode = File.ReadAllText(Path.Combine(sourceDirectory, "App", "App.xaml.cs"));
+Equal(true,
+    dtouchUpdateGateCode.Contains("private static readonly bool DTouchReleaseFeedEnabled = false;", StringComparison.Ordinal) &&
+    dtouchUpdateGateCode.Contains("if (!DTouchReleaseFeedEnabled || _startupUpdateCheckStarted", StringComparison.Ordinal) &&
+    dtouchUpdateGateCode.Contains("if (!DTouchReleaseFeedEnabled) return null;", StringComparison.Ordinal),
+    "DTouch preview blocks both startup and manual application updates from the upstream feed");
 Equal(true, repositoryRelease?.PreferredAsset?.Sha256 is not null,
     "repository update manifest pins the preferred asset SHA256 digest");
 var sharedUiDirectory = Path.Combine(sourceDirectory, "SharedUI");
