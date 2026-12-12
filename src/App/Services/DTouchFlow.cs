@@ -4,7 +4,7 @@ using System.Text.Json.Serialization;
 
 namespace IPhoneMirror.App.Services;
 
-internal enum DTouchFlowKind { Wait, WaitText, Manual }
+internal enum DTouchFlowKind { Wait, WaitText, Manual, ConfirmText }
 internal sealed record DTouchFlowStep(DTouchFlowKind Kind, string Text, int Seconds, bool Exact = false);
 internal sealed record DTouchFlowDocument(int Version, DTouchFlowStep[] Steps);
 
@@ -28,7 +28,7 @@ internal static class DTouchFlow
             if (step is null || !Enum.IsDefined(step.Kind) || step.Text is null ||
                 step.Text.Length > 256 || step.Seconds is < 1 or > 120 ||
                 (step.Kind != DTouchFlowKind.Wait && string.IsNullOrWhiteSpace(step.Text)) ||
-                (step.Kind == DTouchFlowKind.WaitText && (step.Text.Contains('\r') || step.Text.Contains('\n'))))
+                (step.Kind is (DTouchFlowKind.WaitText or DTouchFlowKind.ConfirmText) && (step.Text.Contains('\r') || step.Text.Contains('\n'))))
                 throw new InvalidDataException("DTouchFlowInvalid");
     }
 
@@ -80,9 +80,12 @@ internal static class DTouchFlow
         Func<int, DTouchFlowStep, CancellationToken, Task> before,
         Func<DTouchFlowStep, CancellationToken, Task<bool>> readText,
         Func<DTouchFlowStep, CancellationToken, Task> manual,
-        CancellationToken cancellation)
+        CancellationToken cancellation,
+        Func<DTouchFlowStep, CancellationToken, Task>? confirmText = null)
     {
         Validate(document);
+        if (document.Steps.Any(step => step.Kind == DTouchFlowKind.ConfirmText) && confirmText is null)
+            throw new InvalidOperationException("DTouchFlowInvalid");
         for (var index = 0; index < document.Steps.Length; index++)
         {
             cancellation.ThrowIfCancellationRequested();
@@ -99,6 +102,7 @@ internal static class DTouchFlow
             try
             {
                 if (step.Kind == DTouchFlowKind.Manual) await manual(step, timeout.Token);
+                else if (step.Kind == DTouchFlowKind.ConfirmText) await confirmText!(step, timeout.Token);
                 else
                 {
                     while (true)

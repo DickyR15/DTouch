@@ -30,6 +30,20 @@ internal static partial class Program
                 (step, ct) => { order.Add(step.Text); return Task.FromResult(true); },
                 (step, ct) => { order.Add(step.Text); return Task.CompletedTask; }, CancellationToken.None);
             check(order.SequenceEqual(new[] { "0", "設定", "1", "Inspect phone" }), "Workflow execution order");
+            var confirmed = new DTouchFlowDocument(1, [new(DTouchFlowKind.ConfirmText, "Wi-Fi", 2, true)]);
+            check(DTouchFlow.Parse(DTouchFlow.Serialize(confirmed)).Steps.SequenceEqual(confirmed.Steps), "Confirmed OCR workflow round trip");
+            var count = 0;
+            await DTouchFlow.RunAsync(confirmed, (_, _, _) => Task.CompletedTask, (_, _) => throw new InvalidOperationException("Unexpected OCR wait"),
+                (_, _) => throw new InvalidOperationException("Unexpected manual action"), CancellationToken.None,
+                (step, token) => { check(step.Text == "Wi-Fi" && step.Exact, "Confirmed target changed"); count++; return Task.CompletedTask; });
+            check(count == 1, "Confirmed step must dispatch once");
+            try
+            {
+                await DTouchFlow.RunAsync(confirmed, (_, _, _) => Task.CompletedTask, (_, _) => Task.FromResult(true),
+                    (_, _) => Task.CompletedTask, CancellationToken.None);
+                throw new Exception("Missing confirmation handler accepted");
+            }
+            catch (InvalidOperationException) { }
             using var cancelled = new CancellationTokenSource();
             cancelled.Cancel();
             try

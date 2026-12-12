@@ -2278,9 +2278,14 @@
     <sys:String x:Key="DTouchFlowImported">流程已导入。</sys:String>
     <sys:String x:Key="DTouchFlowExported">流程已导出。</sys:String>
     <sys:String x:Key="DTouchFlowPausePending">暂停将在下一步骤前生效。</sys:String>
-    <sys:String x:Key="DTouchFlowHelp">每次只运行一个流程。手动确认步骤不会发送触控。</sys:String>
+    <sys:String x:Key="DTouchFlowHelp">每次只运行一个流程。OCR 点击须逐次确认，手动确认不会发送触控。</sys:String>
     <sys:String x:Key="DTouchFlowRow">步骤 {0}：{1}｜{2}｜{3} 秒</sys:String>
     <sys:String x:Key="DTouchFlowPaused">已暂停，按继续恢复。</sys:String>
+    <sys:String x:Key="DTouchFlowConfirmText">OCR 确认点击</sys:String>
+    <sys:String x:Key="DTouchFlowConfirmTap">确认点击一次</sys:String>
+    <sys:String x:Key="DTouchFlowConfirmHint">已找到“{0}”，请确认手机画面及目标后点击确认。最终下单和付款请直接手动操作。</sys:String>
+    <sys:String x:Key="DTouchFlowTapBlocked">文字重复、画面已变化或触控未确认。请查看手机画面，流程已停止。</sys:String>
+    <sys:String x:Key="DTouchFlowFinding">正在寻找文字：{0}</sys:String>
     <system:String x:Key="ProjectionAudioTitle">投屏声音输出</system:String>
     <system:String x:Key="ProjectionAudioWindows">Windows</system:String>
     <system:String x:Key="ProjectionAudioDevice">仅手机</system:String>

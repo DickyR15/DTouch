@@ -2278,9 +2278,14 @@ Pair, select and save.</system:String>
     <sys:String x:Key="DTouchFlowImported">Workflow imported.</sys:String>
     <sys:String x:Key="DTouchFlowExported">Workflow exported.</sys:String>
     <sys:String x:Key="DTouchFlowPausePending">Pause takes effect before the next step.</sys:String>
-    <sys:String x:Key="DTouchFlowHelp">One workflow at a time. Manual confirmation steps do not send touch input.</sys:String>
+    <sys:String x:Key="DTouchFlowHelp">One workflow at a time. Every OCR tap needs confirmation. Manual steps send no touch.</sys:String>
     <sys:String x:Key="DTouchFlowRow">Step {0}: {1} | {2} | {3} sec</sys:String>
     <sys:String x:Key="DTouchFlowPaused">Paused. Select Resume to continue.</sys:String>
+    <sys:String x:Key="DTouchFlowConfirmText">Confirm OCR tap</sys:String>
+    <sys:String x:Key="DTouchFlowConfirmTap">Confirm one tap</sys:String>
+    <sys:String x:Key="DTouchFlowConfirmHint">Found “{0}”. Verify the phone screen and target, then confirm. Complete final ordering and payment manually.</sys:String>
+    <sys:String x:Key="DTouchFlowTapBlocked">Text is ambiguous, the screen changed, or touch was not confirmed. Check the phone; the workflow stopped.</sys:String>
+    <sys:String x:Key="DTouchFlowFinding">Looking for text: {0}</sys:String>
     <system:String x:Key="ProjectionAudioTitle">Mirroring audio output</system:String>
     <system:String x:Key="ProjectionAudioWindows">Windows</system:String>
     <system:String x:Key="ProjectionAudioDevice">Phone only</system:String>

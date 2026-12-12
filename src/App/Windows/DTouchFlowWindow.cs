@@ -2,6 +2,8 @@ using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Media.Imaging;
+using System.Windows.Threading;
 using Microsoft.Win32;
 using IPhoneMirror.App.Localization;
 using IPhoneMirror.App.Services;
@@ -18,7 +20,13 @@ internal sealed class DTouchFlowWindow : Window
     private readonly CheckBox _exact = new();
     private readonly TextBlock _status = new() { TextWrapping = TextWrapping.Wrap };
     private readonly StackPanel _edit = new();
-    private readonly Button _run, _stop, _pause, _resume, _manual;
+    private readonly Button _run, _stop, _pause, _resume, _manual, _confirmTap;
+    private readonly Image _targetPreview = new() { MaxHeight = 180, Visibility = Visibility.Collapsed, Stretch = System.Windows.Media.Stretch.Uniform };
+    private readonly Func<bool> _current;
+    private readonly Func<DTouchFlowStep, Func<string, BitmapSource, CancellationToken, Task>, CancellationToken, Task> _confirmText;
+    private readonly DispatcherTimer _deviceTimer;
+    private TaskCompletionSource? _tapGate;
+    private bool _deviceLost;
     private readonly Func<DTouchFlowStep, CancellationToken, Task<bool>> _readText;
     private CancellationTokenSource? _request;
     private TaskCompletionSource? _manualGate, _pauseGate;
@@ -28,9 +36,13 @@ internal sealed class DTouchFlowWindow : Window
     private static string F(string key, params object?[] args) => LocalizationService.Format("DTouchFlow" + key, args);
     private static string KindName(DTouchFlowKind kind) => L(kind.ToString());
 
-    internal DTouchFlowWindow(Func<DTouchFlowStep, CancellationToken, Task<bool>> readText)
+    internal DTouchFlowWindow(Func<DTouchFlowStep, CancellationToken, Task<bool>> readText,
+        Func<bool> current,
+        Func<DTouchFlowStep, Func<string, BitmapSource, CancellationToken, Task>, CancellationToken, Task> confirmText)
     {
         _readText = readText;
+        _current = current;
+        _confirmText = confirmText;
         Title = L("Title");
         Width = 660; Height = 640; MinWidth = 440; MinHeight = 480;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
@@ -68,15 +80,22 @@ internal sealed class DTouchFlowWindow : Window
         _pause = ButtonFor("Pause", Pause);
         _resume = ButtonFor("Resume", Resume);
         _manual = ButtonFor("ManualDone", () => _manualGate?.TrySetResult());
-        foreach (var button in new[] { _run, _stop, _pause, _resume, _manual }) controls.Children.Add(button);
+        _confirmTap = ButtonFor("ConfirmTap", () => { _confirmTap.IsEnabled = false; _tapGate?.TrySetResult(); });
+        foreach (var button in new[] { _run, _stop, _pause, _resume, _manual, _confirmTap }) controls.Children.Add(button);
         var footer = new StackPanel { Margin = new Thickness(0, 8, 0, 0) };
         footer.Children.Add(controls);
         footer.Children.Add(_status);
+        footer.Children.Add(_targetPreview);
         DockPanel.SetDock(footer, Dock.Bottom); root.Children.Add(footer);
         root.Children.Add(_list);
         Content = root;
         UpdateFields(); UpdateControls();
-        Closed += (_, _) => { _closed = true; _request?.Cancel(); };
+        _deviceTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
+        _deviceTimer.Tick += (_, _) =>
+        {
+            if (_request is not null && !_current()) { _deviceLost = true; _request.Cancel(); }
+        };
+        Closed += (_, _) => { _closed = true; _deviceTimer.Stop(); _request?.Cancel(); };
     }
 
     private static TextBlock LabelFor(string key) => new() { Text = L(key), Margin = new Thickness(0, 6, 0, 2) };
@@ -91,7 +110,7 @@ internal sealed class DTouchFlowWindow : Window
     private void UpdateFields()
     {
         _text.IsEnabled = Kind != DTouchFlowKind.Wait;
-        _exact.IsEnabled = Kind == DTouchFlowKind.WaitText;
+        _exact.IsEnabled = Kind is DTouchFlowKind.WaitText or DTouchFlowKind.ConfirmText;
     }
     private void Refresh(int index)
     {
@@ -117,7 +136,7 @@ internal sealed class DTouchFlowWindow : Window
         if (update && index < 0) return;
         if (!int.TryParse(_seconds.Text, NumberStyles.None, CultureInfo.InvariantCulture, out var seconds)) { _status.Text = L("Invalid"); return; }
         var step = new DTouchFlowStep(Kind, Kind == DTouchFlowKind.Wait ? "" : _text.Text.Trim(),
-            seconds, Kind == DTouchFlowKind.WaitText && _exact.IsChecked == true);
+            seconds, Kind is (DTouchFlowKind.WaitText or DTouchFlowKind.ConfirmText) && _exact.IsChecked == true);
         try
         {
             DTouchFlow.Validate(new(1, [step]));
@@ -171,13 +190,14 @@ internal sealed class DTouchFlowWindow : Window
         _edit.IsEnabled = !running; _list.IsEnabled = !running;
         _run.IsEnabled = !running && _steps.Count > 0;
         _stop.IsEnabled = running;
-        _pause.IsEnabled = running && _pauseGate is null;
+        _pause.IsEnabled = running && _pauseGate is null && _tapGate is null;
         _resume.IsEnabled = running && _pauseGate is not null;
         _manual.IsEnabled = running && _manualGate is not null;
+        _confirmTap.IsEnabled = running && _tapGate is { Task.IsCompleted: false } && _pauseGate is null;
     }
     private void Pause()
     {
-        if (_request is null || _pauseGate is not null) return;
+        if (_request is null || _pauseGate is not null || _tapGate is not null) return;
         _pauseGate = new(TaskCreationOptions.RunContinuationsAsynchronously);
         _status.Text = L("PausePending"); UpdateControls();
     }
@@ -188,9 +208,11 @@ internal sealed class DTouchFlowWindow : Window
     private async Task RunAsync()
     {
         if (_request is not null || _steps.Count == 0) return;
+        if (!_current()) { _status.Text = L("Device"); return; }
+        _deviceLost = false;
         var document = Snapshot();
         using var request = new CancellationTokenSource();
-        _request = request; UpdateControls();
+        _request = request; UpdateControls(); _deviceTimer.Start();
         try
         {
             await DTouchFlow.RunAsync(document, async (index, step, token) =>
@@ -210,11 +232,30 @@ internal sealed class DTouchFlowWindow : Window
                 UpdateControls();
                 try { await _manualGate.Task.WaitAsync(token); }
                 finally { _manualGate = null; if (!_closed) UpdateControls(); }
-            }, request.Token);
+            }, request.Token, async (step, token) =>
+            {
+                _status.Text = F("Finding", step.Text);
+                await _confirmText(step, async (context, snapshot, ct) =>
+                {
+                    _tapGate = new(TaskCreationOptions.RunContinuationsAsynchronously);
+                    _targetPreview.Source = snapshot;
+                    _targetPreview.Visibility = Visibility.Visible;
+                    _status.Text = F("ConfirmHint", context);
+                    UpdateControls();
+                    try { await _tapGate.Task.WaitAsync(ct); ct.ThrowIfCancellationRequested(); }
+                    finally
+                    {
+                        _tapGate = null;
+                        _targetPreview.Source = null;
+                        _targetPreview.Visibility = Visibility.Collapsed;
+                        if (!_closed) UpdateControls();
+                    }
+                }, token);
+            });
             if (!_closed) _status.Text = L("Completed");
         }
         catch (OperationCanceledException) when (request.IsCancellationRequested)
-        { if (!_closed) _status.Text = L("Stopped"); }
+        { if (!_closed) _status.Text = L(_deviceLost ? "Device" : "Stopped"); }
         catch (TimeoutException)
         { if (!_closed) _status.Text = L("Timeout"); }
         catch (Exception error) when (error is not OutOfMemoryException)
@@ -224,7 +265,8 @@ internal sealed class DTouchFlowWindow : Window
         }
         finally
         {
-            _request = null; _pauseGate = null; _manualGate = null;
+            _deviceTimer.Stop();
+            _request = null; _pauseGate = null; _manualGate = null; _tapGate = null;
             if (!_closed) UpdateControls();
         }
     }
