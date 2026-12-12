@@ -91,7 +91,15 @@
                                         HorizontalAlignment="Left" VerticalAlignment="Center"
                                         Background="{DynamicResource ControlFillBrush}"
                                         BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1">
-                                    <Image Source="pack://application:,,,/Assets/iPhoneMirror.png" Width="46" Height="46"/>
+                                    <Viewbox Width="46" Height="46">
+                                        <Grid Width="64" Height="64">
+                                            <Border Background="#172B45" CornerRadius="12"/>
+                                            <TextBlock Text="D" FontSize="43" FontWeight="Bold" Foreground="White"
+                                                       HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,0,8,3"/>
+                                            <Ellipse Width="15" Height="15" Stroke="#36D5F3" StrokeThickness="3"
+                                                     HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,7,7"/>
+                                        </Grid>
+                                    </Viewbox>
                                 </Border>
                                 <StackPanel Grid.Column="1" VerticalAlignment="Center">
                                     <TextBlock Text="DTouch" Style="{StaticResource SubWindowTitle}"/>
