@@ -53,12 +53,12 @@ internal sealed class UpdateSettings
     public Services.Automation.AutomationSettings AutomationApi { get; set; } = new();
     public Dictionary<string, DeviceVideoPreferences> DeviceVideoPreferences { get; set; } = new(StringComparer.OrdinalIgnoreCase);
     public KeyboardMappingSettings KeyboardMapping { get; set; } = new();
-    public bool CheckOnStartup { get; set; } = true;
+    public bool CheckOnStartup { get; set; }
     public bool AutoDownload { get; set; }
     public bool AllowMirrorFallback { get; set; } = true;
     public bool NotifyStableReleases { get; set; } = true;
     public bool NotifyPrereleaseReleases { get; set; } = true;
-    public AppTheme Theme { get; set; } = AppTheme.System;
+    public AppTheme Theme { get; set; } = AppTheme.Dark;
     public ApplicationDisplayMode ApplicationDisplayMode { get; set; } =
         ApplicationDisplayMode.Complete;
     public bool CloseMainWindowToTray { get; set; }
@@ -74,7 +74,7 @@ internal sealed class UpdateSettings
     public string WirelessDisplayProfileId { get; set; } = "1080p";
     public string WirelessReceiverName { get; set; } = WirelessReceiverConfiguration.DefaultReceiverName;
     public int WirelessRaopPort { get; set; } = WirelessReceiverConfiguration.DefaultRaopPort;
-    public string Language { get; set; } = "system";
+    public string Language { get; set; } = "zh-TW";
     public bool BluetoothWindowMouseEnabled { get; set; }
     public double BluetoothMouseSensitivity { get; set; } = 500;
     public int BluetoothMouseSensitivitySchema { get; set; }
@@ -278,7 +278,7 @@ internal sealed class UpdateSettingsStore
 
     internal static string UserDataDirectory => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        "iPhoneMirror");
+        "DickyR15", "DTouch");
 
     internal UpdateSettingsStore(string? path = null)
     {

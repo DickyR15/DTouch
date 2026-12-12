@@ -29,6 +29,13 @@ internal static partial class Program
         Directory.CreateDirectory(directory);
         try
         {
+            var defaults = new UpdateSettingsStore(Path.Combine(directory, "fresh.json")).Load(persistMigrations: false);
+            Check(defaults.Language == "zh-TW" && defaults.Theme == AppTheme.Dark && !defaults.CheckOnStartup,
+                "DTouch fresh preferences must default to Taiwan Traditional Chinese, dark theme and disabled upstream checks.");
+            Check(UpdateSettingsStore.UserDataDirectory == Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "DickyR15", "DTouch"),
+                "DTouch settings must not use the upstream application directory.");
+            Check(new IPhoneMirror.App.Services.FirstRunSetupStore().PathName == Path.Combine(UpdateSettingsStore.UserDataDirectory, "first-run-setup.json"),
+                "DTouch setup checkpoint must use the same isolated settings directory.");
             var path = Path.Combine(directory, "settings.json");
             var store = new UpdateSettingsStore(path);
             store.Save(new UpdateSettings { Language = "en-US", WirelessReceiverName = "Keep my receiver" });

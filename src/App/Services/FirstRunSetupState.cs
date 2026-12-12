@@ -240,8 +240,7 @@ internal sealed class FirstRunSetupState
 
 internal sealed class FirstRunSetupStore(string? path = null)
 {
-    internal string PathName { get; } = path ?? Path.Combine(Environment.GetFolderPath(
-        Environment.SpecialFolder.LocalApplicationData), "iPhoneMirror", "first-run-setup.json");
+    internal string PathName { get; } = path ?? Path.Combine(UpdateSettingsStore.UserDataDirectory, "first-run-setup.json");
     internal FirstRunSetupState Load()
     {
         try

@@ -17,8 +17,9 @@ internal static class LocalizationService
     private const string AppFontFamilyKey = "AppFontFamily";
     private const string DefaultFontFamily = "Segoe UI, Microsoft YaHei UI";
     private const string JapaneseFontFamily = "Segoe UI, Yu Gothic UI";
-    private static string _selectedLanguage = SystemLanguage;
-    private static CultureInfo _effectiveCulture = CultureInfo.GetCultureInfo(English);
+    private const string TaiwanFontFamily = "Microsoft JhengHei UI, Microsoft JhengHei, Segoe UI";
+    private static string _selectedLanguage = TraditionalChineseTaiwan;
+    private static CultureInfo _effectiveCulture = CultureInfo.GetCultureInfo(TraditionalChineseTaiwan);
     private static Func<string, bool>? _savePreference;
 
     internal static event EventHandler? LanguageChanged;
@@ -138,7 +139,12 @@ internal static class LocalizationService
         System.Collections.ObjectModel.Collection<ResourceDictionary> dictionaries,
         string cultureName)
     {
-        var family = cultureName == Japanese ? JapaneseFontFamily : DefaultFontFamily;
+        var family = cultureName switch
+        {
+            TraditionalChineseTaiwan => TaiwanFontFamily,
+            Japanese => JapaneseFontFamily,
+            _ => DefaultFontFamily,
+        };
         foreach (var dictionary in dictionaries)
         {
             if (!dictionary.Contains(AppFontFamilyKey) ||
