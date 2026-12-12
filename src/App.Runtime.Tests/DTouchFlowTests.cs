@@ -73,6 +73,20 @@ internal static partial class Program
         var review = DTouchAmountReview.ExtractLines("選擇優惠券\n8.8 折 最高折抵 $1,000\n低消 $3,000\n已使用 86%\n享 -$504 折扣\n總付款金額 $3,645\n付款方式");
         check(review.SequenceEqual(new[] { "8.8 折 最高折抵 $1,000", "低消 $3,000", "享 -$504 折扣", "總付款金額 $3,645" }),
             "Read-only amount extraction failed");
+        // Transcribed example, including repeated coupon headings. No screenshots in the repo.
+        var structured = DTouchAmountReview.Structure("選擇優惠券\n8.8 折 最高折抵 $1,000\n低消 $3,000\n8.9 折 最高折抵 $2,500\n低消 $2,000\n9 折 最高折抵 $2,000\n低消 $2,000\n9 折 最高折抵 $2,000\n低消 $2,000\n9 折 最高折抵 $1,000\n低消 $3,000\n總付款金額 $3,645");
+        check(structured.Coupons.Count == 5 &&
+            structured.Coupons[0] == new DTouchCouponText("8.8 折", "$1,000", "$3,000") &&
+            structured.Coupons[1].Maximum == "$2,500" &&
+            structured.Coupons[2] == structured.Coupons[3] &&
+            structured.Total == "$3,645", "Structured review must retain visible order and duplicates");
+        var incomplete = DTouchAmountReview.Structure("9 折 最高折抵 $2,000\n其他文字\n低消 $2,000\n總付款金額 $3,645\n總付款金額 $3,645");
+        check(incomplete.Coupons.Single().Minimum is null && incomplete.Total is null,
+            "Ambiguous fields must remain unknown");
+        check(DTouchAmountReview.Structure("８．９折 最高折抵 ＄２，５００\n低消 ＄２，０００").Coupons.Single().Maximum == "$2,500",
+            "Fullwidth amount review failed");
+        check(DTouchAmountReview.Structure("總付款金額 $3,64\n低消 $2,000").Total is null,
+            "Malformed amount must not be accepted");
         // Synthetic BGRA controls: selected, empty gray ring, and ambiguous colors.
         static byte[] ControlPixels(int kind)
         {

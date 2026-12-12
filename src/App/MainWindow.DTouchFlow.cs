@@ -59,10 +59,10 @@ public partial class MainWindow
             var (page, region) = await ReadPage(step.Region, cancellation);
             return DTouchFlow.TextConditionMet(step, page, region);
         }
-        async Task<string[]> ReviewAmounts(CancellationToken cancellation)
+        async Task<DTouchAmountSnapshot> ReviewAmounts(CancellationToken cancellation)
         {
             var (page, _) = await ReadPage(null, cancellation);
-            return DTouchAmountReview.ExtractLines(page.Text);
+            return DTouchAmountReview.Structure(page.Text);
         }
         async Task ConfirmText(DTouchFlowStep step,
             Func<string, System.Windows.Media.Imaging.BitmapSource, CancellationToken, Task> confirm,

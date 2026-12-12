@@ -2312,6 +2312,12 @@ Pair, select and save.</system:String>
     <sys:String x:Key="DTouchFlowStateUnselected">Likely unselected</sys:String>
     <sys:String x:Key="DTouchFlowStateUnknown">Undetermined</sys:String>
     <sys:String x:Key="DTouchFlowStateDisclaimer">Only orange-red/white-check or gray-outline/white-fill styles are supported. Verify against the original screen.</sys:String>
+    <sys:String x:Key="DTouchFlowStructuredTitle">Coupon information (OCR estimate)</sys:String>
+    <sys:String x:Key="DTouchFlowStructuredRow">Discount: {0} | Maximum: {1} | Minimum spend: {2}</sys:String>
+    <sys:String x:Key="DTouchFlowStructuredUnknown">Not verified</sys:String>
+    <sys:String x:Key="DTouchFlowStructuredTotal">Total payment (OCR estimate): {0}</sys:String>
+    <sys:String x:Key="DTouchFlowStructuredRaw">Original amount text</sys:String>
+    <sys:String x:Key="DTouchFlowStructuredEmpty">No complete coupon heading recognized.</sys:String>
     <system:String x:Key="ProjectionAudioTitle">Mirroring audio output</system:String>
     <system:String x:Key="ProjectionAudioWindows">Windows</system:String>
     <system:String x:Key="ProjectionAudioDevice">Phone only</system:String>

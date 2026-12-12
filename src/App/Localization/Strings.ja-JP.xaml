@@ -2312,6 +2312,12 @@ BluetoothとAssistiveTouchが必要です。
     <sys:String x:Key="DTouchFlowStateUnselected">未選択（推定）</sys:String>
     <sys:String x:Key="DTouchFlowStateUnknown">判定不能</sys:String>
     <sys:String x:Key="DTouchFlowStateDisclaimer">橙赤色の白いチェックまたは灰色枠の白背景のみ対応。元の画面と照合してください。</sys:String>
+    <sys:String x:Key="DTouchFlowStructuredTitle">クーポン情報（OCR 推定）</sys:String>
+    <sys:String x:Key="DTouchFlowStructuredRow">割引：{0}｜上限：{1}｜最低購入額：{2}</sys:String>
+    <sys:String x:Key="DTouchFlowStructuredUnknown">確認不能</sys:String>
+    <sys:String x:Key="DTouchFlowStructuredTotal">支払総額（OCR 推定）：{0}</sys:String>
+    <sys:String x:Key="DTouchFlowStructuredRaw">元の金額文字</sys:String>
+    <sys:String x:Key="DTouchFlowStructuredEmpty">完全なクーポン見出しを認識できません。</sys:String>
     <system:String x:Key="ProjectionAudioTitle">ミラーリングの音声出力</system:String>
     <system:String x:Key="ProjectionAudioWindows">Windows</system:String>
     <system:String x:Key="ProjectionAudioDevice">iPhone のみ</system:String>
