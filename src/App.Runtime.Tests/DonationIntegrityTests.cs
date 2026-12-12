@@ -92,29 +92,15 @@ internal static partial class Program
         try
         {
             about.Show();
-            ((Button)about.FindName("SupportAuthorButton")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             AdvanceDispatcher(TimeSpan.FromMilliseconds(200));
             about.UpdateLayout();
-            InteractionAssert(((TabControl)about.FindName("AboutTabs")).SelectedItem == about.FindName("DonationTab"),
-                "The About support entry did not open the donation page.");
-            var wechat = (Image)about.FindName("WeChatDonationQrCode");
-            var alipay = (Image)about.FindName("AlipayDonationQrCode");
-            InteractionAssert(wechat.Source is { IsFrozen: true } && alipay.Source is { IsFrozen: true } &&
-                wechat.RenderSize == alipay.RenderSize && wechat.ActualWidth == 240 && wechat.ActualHeight == 270,
-                "The two verified codes must have matching rendered dimensions.");
-            InteractionAssert(((FrameworkElement)about.FindName("DonationIntegrityError")).Visibility == Visibility.Collapsed,
-                "Approved embedded donation images triggered the failure state.");
-            var first = wechat.TransformToAncestor(about).TransformBounds(new Rect(wechat.RenderSize));
-            var second = alipay.TransformToAncestor(about).TransformBounds(new Rect(alipay.RenderSize));
-            InteractionAssert(Math.Abs(first.Top - second.Top) <= 1 && first.Right < second.Left,
-                "The wide donation layout must align both codes beside one another.");
-            SaveWindowRender(about, Path.Combine(output, "verified-dual-payment.png"));
-            about.Width = 722;
-            AdvanceDispatcher(TimeSpan.FromMilliseconds(100));
-            about.UpdateLayout();
-            InteractionAssert(Grid.GetRow((UIElement)about.FindName("AlipayDonationCard")) == 2 &&
-                wechat.RenderSize == alipay.RenderSize,
-                "A narrow window must stack both codes without changing their relative sizes.");
+            InteractionAssert(about.FindName("SupportAuthorButton") is null &&
+                about.FindName("DonationTab") is null &&
+                about.FindName("WeChatDonationQrCode") is null &&
+                about.FindName("AlipayDonationQrCode") is null &&
+                ((TabControl)about.FindName("AboutTabs")).Items.Count == 1,
+                "DTouch About must not expose a donation entry or payment UI.");
+            SaveWindowRender(about, Path.Combine(output, "about-no-donation.png"));
         }
         finally
         {
@@ -125,11 +111,11 @@ internal static partial class Program
         // WPF caches assemblies by pack URI. Load alternate assemblies only
         // after closing the UI so they cannot alter its resource resolution.
         foreach (var check in binaryTamperChecks) check();
-        Console.WriteLine($"PASS donation integrity: {rejected.Count} altered images rejected; frozen embedded images; equal code dimensions; responsive layout.");
+        Console.WriteLine($"PASS donation integrity: {rejected.Count} altered images rejected; legacy embedded images remain verified; DTouch About has no donation UI.");
         File.WriteAllText(Path.Combine(output, "integrity-results.json"), JsonSerializer.Serialize(new
         {
-            rejected, verifiedImageSize = new[] { 640, 720 }, renderedImageSize = new[] { 240, 270 },
-            embeddedImagesOnly = true, immutableBitmaps = true, responsiveLayout = true,
+            rejected, verifiedImageSize = new[] { 640, 720 },
+            embeddedImagesOnly = true, immutableBitmaps = true, donationUiRemoved = true,
         }, new JsonSerializerOptions { WriteIndented = true }));
         return 0;
     }

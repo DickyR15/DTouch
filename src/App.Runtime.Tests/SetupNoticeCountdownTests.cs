@@ -64,32 +64,14 @@ internal static partial class Program
                     "At exactly three seconds the explicit Continue action must become available.");
                 if (language == "zh-CN") SaveWindowRender(notice, Path.Combine(output, theme + "-ready.png"));
                 next.RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); ToolsPump();
-                InteractionAssert(notice.State.Step == SetupStep.SupportAuthor, "Continue must open voluntary support once the delay ends.");
-                var qrImages = ComponentVisuals<Image>(notice).Where(image => image.Source is not null).ToArray();
-                InteractionAssert(qrImages.Length == 2 && qrImages.All(image => image.Source.IsFrozen && image.ActualWidth == 192 && image.ActualHeight == 216) &&
-                    next.IsEnabled && skip.IsVisible,
-                    "Support must show both verified codes at equal size and allow immediate Next or Skip.");
-                notice.UpdateLayout(); ToolsPump(180);
+                InteractionAssert(notice.State.Step == SetupStep.ApplicationMode,
+                    "Continue must bypass donation and open application mode.");
+                InteractionAssert(!ComponentVisuals<Image>(notice).Any(image =>
+                    System.Windows.Automation.AutomationProperties.GetAutomationId(image) is "SetupWeChatDonationQrCode" or "SetupAlipayDonationQrCode"),
+                    "The setup must not display payment QR codes.");
+                store.Save(new FirstRunSetupState { Step = SetupStep.SupportAuthor, Disposition = SetupDisposition.InProgress });
+                InteractionAssert(store.Load().Step == SetupStep.ApplicationMode, "Legacy donation checkpoint must resume at application mode.");
                 store.Save(notice.State);
-                InteractionAssert(store.Load().Step == SetupStep.SupportAuthor, "Support checkpoint was not preserved.");
-                if (language == "zh-CN") SaveWindowRender(notice, Path.Combine(output, theme + "-support-author.png"));
-                if (language == "zh-CN" && theme == AppTheme.Light)
-                {
-                    notice.LoadSetupDonationImage = method => method == DonationPaymentMethod.Alipay
-                        ? throw new InvalidDataException("Test-only image verification failure") : DonationAssets.Load(method);
-                    typeof(FirstRunSetupWindow).GetMethod("Render", KeyboardTestMembers | System.Reflection.BindingFlags.DeclaredOnly)!.Invoke(notice, null);
-                    notice.UpdateLayout(); ToolsPump();
-                    InteractionAssert(!ComponentVisuals<Image>(notice).Any(image => image.Source is not null) && next.IsEnabled &&
-                        ComponentVisuals<TextBlock>(notice).Any(text => text.Text == LocalizationService.Get("DonationIntegrityFailure")),
-                        "If either code fails verification, hide both codes and keep setup usable.");
-                    notice.LoadSetupDonationImage = DonationAssets.Load;
-                }
-                next.RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); ToolsPump();
-                InteractionAssert(notice.State.Step == SetupStep.ApplicationMode, "Support must allow continuing without payment.");
-                ((Button)notice.FindName("Previous")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); ToolsPump();
-                skip.RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); ToolsPump();
-                InteractionAssert(notice.State.Step == SetupStep.ApplicationMode, "Support Skip must continue without payment.");
-                ((Button)notice.FindName("Previous")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); ToolsPump();
                 ((Button)notice.FindName("Previous")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); ToolsPump();
                 InteractionAssert(notice.State.Step == SetupStep.FreeSoftwareNotice && !next.IsEnabled &&
                     next.Content.ToString()!.Contains('3'), "Reentering the page must start a fresh visible countdown.");
@@ -98,7 +80,7 @@ internal static partial class Program
                 InteractionAssert(!timer.IsEnabled, "Closing setup must stop the countdown timer.");
                 notice = null;
             }
-            Console.WriteLine("PASS notice/support: 3-second reading gate, verified matching QR images, integrity-failure fallback, immediate voluntary skip/continue, saved checkpoints, back/reentry, timer cleanup and both themes in five languages.");
+            Console.WriteLine("PASS notice: 3-second reading gate, donation-free forward/back navigation, legacy checkpoint migration, timer cleanup and both themes in five languages.");
             return 0;
         }
         finally

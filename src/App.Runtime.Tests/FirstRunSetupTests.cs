@@ -99,9 +99,10 @@ internal static partial class Program
             Check(state.Step == SetupStep.Completed, "Flow did not terminate: " + usage);
             Check(visited.FindIndex(v => v.Step == SetupStep.FreeSoftwareNotice) ==
                 visited.FindIndex(v => v.Step == SetupStep.Preferences) + 1 &&
-                visited.FindIndex(v => v.Step == SetupStep.SupportAuthor) ==
-                visited.FindIndex(v => v.Step == SetupStep.FreeSoftwareNotice) + 1,
-                "The free-software notice must follow language selection and lead to voluntary support in every setup branch.");
+                visited.FindIndex(v => v.Step == SetupStep.ApplicationMode) ==
+                visited.FindIndex(v => v.Step == SetupStep.FreeSoftwareNotice) + 1 &&
+                !visited.Any(v => v.Step == SetupStep.SupportAuthor),
+                "The free-software notice must lead directly to application mode without donation in every branch.");
             Check(visited.Any(v => v.Step == SetupStep.MirrorConnection) == (usage != SetupUsage.MirrorAndControl), "Mirror-only transport question was not isolated.");
             Check(!visited.Any(v => v.Step is SetupStep.WiredControl or SetupStep.WirelessControl or SetupStep.WirelessIntroduction or SetupStep.BluetoothIntroduction), "Setup still runs functional control tests or split introduction pages.");
             if (usage == SetupUsage.WirelessOnly)
@@ -284,7 +285,7 @@ internal static partial class Program
             foreach (var textScale in new[] { 1d, 2d })
             {
                 language.Invoke(null, [culture, false, false]); ThemeService.Apply(theme);
-                foreach (var step in Enum.GetValues<SetupStep>().Where(s => s is not (SetupStep.Devices or SetupStep.WiredControl or SetupStep.WirelessControl or SetupStep.WirelessIntroduction or SetupStep.BluetoothIntroduction)))
+                foreach (var step in Enum.GetValues<SetupStep>().Where(s => s is not (SetupStep.Devices or SetupStep.WiredControl or SetupStep.WirelessControl or SetupStep.WirelessIntroduction or SetupStep.BluetoothIntroduction or SetupStep.SupportAuthor)))
                 {
                     var previewStore = new FirstRunSetupStore(Path.Combine(output, "preview.json"));
                     var state = new FirstRunSetupState { Usage = SetupUsage.MirrorAndControl, Step = step, PreferencesApplied = true,
@@ -323,11 +324,9 @@ internal static partial class Program
                                 "The new notice checkpoint was not preserved on resume.");
                             window.State.Previous(); Check(window.State.Step == SetupStep.Preferences, "Notice Back must return to language selection.");
                             window.State.Next(); window.State.Next();
-                            Check(window.State.Step == SetupStep.SupportAuthor, "Notice Next must lead to voluntary support.");
-                            window.State.Next();
-                            Check(window.State.Step == SetupStep.ApplicationMode, "Support Next must lead to application mode.");
+                            Check(window.State.Step == SetupStep.ApplicationMode, "Notice Next must bypass donation and lead to application mode.");
                             window.State.Previous();
-                            window.State.Previous();
+                            Check(window.State.Step == SetupStep.FreeSoftwareNotice, "Back must bypass donation.");
                         }
                         Check(window.OwnedWindows.Count == 0, "Setup spawned another window.");
                         if (width == 880)
