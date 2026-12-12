@@ -16,6 +16,7 @@ internal sealed class DTouchFlowWindow : Window
     private readonly ListBox _list = new() { MinHeight = 120 };
     private readonly ComboBox _kind = new();
     private readonly TextBox _text = new() { MaxLength = 256 };
+    private readonly TextBlock _conditionHint = new() { TextWrapping = TextWrapping.Wrap, Visibility = Visibility.Collapsed };
     private readonly TextBox _seconds = new() { Text = "10", MaxLength = 3 };
     private readonly CheckBox _exact = new();
     private readonly StackPanel _regionEditor = new();
@@ -23,6 +24,7 @@ internal sealed class DTouchFlowWindow : Window
     private DTouchFlowRegion? _region;
     private CancellationTokenSource? _regionRequest;
     private readonly Func<CancellationToken, Task<BitmapSource>> _captureRegion;
+    private readonly Func<CancellationToken, Task<string[]>> _reviewAmounts;
     private readonly TextBlock _status = new() { TextWrapping = TextWrapping.Wrap };
     private readonly StackPanel _edit = new();
     private readonly ListBox _executionLog = new() { MaxHeight = 100, Visibility = Visibility.Collapsed };
@@ -47,12 +49,14 @@ internal sealed class DTouchFlowWindow : Window
     internal DTouchFlowWindow(Func<DTouchFlowStep, CancellationToken, Task<bool>> readText,
         Func<bool> current,
         Func<DTouchFlowStep, Func<string, BitmapSource, CancellationToken, Task>, CancellationToken, Task> confirmText,
-        Func<CancellationToken, Task<BitmapSource>> captureRegion)
+        Func<CancellationToken, Task<BitmapSource>> captureRegion,
+        Func<CancellationToken, Task<string[]>> reviewAmounts)
     {
         _readText = readText;
         _current = current;
         _confirmText = confirmText;
         _captureRegion = captureRegion;
+        _reviewAmounts = reviewAmounts;
         Title = L("Title");
         Width = 660; Height = 640; MinWidth = 440; MinHeight = 480;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
@@ -71,6 +75,7 @@ internal sealed class DTouchFlowWindow : Window
         _kind.SelectionChanged += (_, _) => UpdateFields();
         _edit.Children.Add(_kind);
         _edit.Children.Add(LabelFor("Text")); _edit.Children.Add(_text);
+        _conditionHint.Text = L("ConditionHint"); _edit.Children.Add(_conditionHint);
         _edit.Children.Add(LabelFor("Seconds")); _edit.Children.Add(_seconds);
         _edit.Children.Add(_exact);
         var regionButtons = new WrapPanel();
@@ -87,6 +92,7 @@ internal sealed class DTouchFlowWindow : Window
         changes.Children.Add(ButtonFor("Down", () => MoveStep(1)));
         changes.Children.Add(ButtonFor("Import", Import));
         changes.Children.Add(ButtonFor("Export", Export));
+        changes.Children.Add(ButtonFor("ReviewAmounts", () => _ = ReviewAmountsAsync()));
         _edit.Children.Add(changes);
         DockPanel.SetDock(_edit, Dock.Top); root.Children.Add(_edit);
         _list.SelectionChanged += (_, _) => LoadSelection();
@@ -142,9 +148,46 @@ internal sealed class DTouchFlowWindow : Window
     private void UpdateFields()
     {
         _text.IsEnabled = Kind != DTouchFlowKind.Wait;
-        _exact.IsEnabled = Kind is DTouchFlowKind.WaitText or DTouchFlowKind.ConfirmText;
+        _exact.IsEnabled = DTouchFlow.IsTextKind(Kind);
+        _conditionHint.Visibility = DTouchFlow.IsMultiText(Kind) ? Visibility.Visible : Visibility.Collapsed;
         _regionEditor.Visibility = _exact.IsEnabled ? Visibility.Visible : Visibility.Collapsed;
         _regionSummary.Text = _region is { } r ? F("RegionSummary", r.Left, r.Top, r.Right, r.Bottom) : L("RegionFull");
+    }
+    private async Task ReviewAmountsAsync()
+    {
+        if (_closed || _request is not null || _regionRequest is not null || !_current()) return;
+        using var request = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        _regionRequest = request; UpdateControls();
+        try
+        {
+            var lines = await _reviewAmounts(request.Token);
+            if (_closed || request.IsCancellationRequested || !_current()) return;
+            var box = new TextBox
+            {
+                Text = L("ReviewHint") + "\n\n" + (lines.Length == 0 ? L("ReviewEmpty") : string.Join("\n", lines)),
+                IsReadOnly = true, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(12),
+                VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+            };
+            var dialog = new Window
+            {
+                Title = L("ReviewAmounts"), Owner = this, Content = box,
+                Width = 560, Height = 440, MinWidth = 300, MinHeight = 220,
+                WindowStartupLocation = WindowStartupLocation.CenterOwner, ShowInTaskbar = false,
+            };
+            dialog.SetResourceReference(FontFamilyProperty, "AppFontFamily");
+            dialog.SetResourceReference(BackgroundProperty, "PreviewPanelAltBrush");
+            ThemeService.Attach(dialog);
+            dialog.ShowDialog(); // local, read-only; never stored in execution logs
+        }
+        catch (Exception error) when (error is not OutOfMemoryException)
+        {
+            if (!_closed) _status.Text = L("RegionCaptureFailed");
+        }
+        finally
+        {
+            _regionRequest = null;
+            if (!_closed) UpdateControls();
+        }
     }
     private async Task SelectRegionAsync()
     {
@@ -199,8 +242,8 @@ internal sealed class DTouchFlowWindow : Window
         if (update && index < 0) return;
         if (!int.TryParse(_seconds.Text, NumberStyles.None, CultureInfo.InvariantCulture, out var seconds)) { _status.Text = L("Invalid"); return; }
         var step = new DTouchFlowStep(Kind, Kind == DTouchFlowKind.Wait ? "" : _text.Text.Trim(),
-            seconds, Kind is (DTouchFlowKind.WaitText or DTouchFlowKind.ConfirmText) && _exact.IsChecked == true,
-            Kind is (DTouchFlowKind.WaitText or DTouchFlowKind.ConfirmText) ? _region : null);
+            seconds, DTouchFlow.IsTextKind(Kind) && _exact.IsChecked == true,
+            DTouchFlow.IsTextKind(Kind) ? _region : null);
         try
         {
             DTouchFlow.Validate(new(1, [step]));

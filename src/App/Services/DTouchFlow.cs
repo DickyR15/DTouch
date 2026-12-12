@@ -5,7 +5,7 @@ using System.Windows;
 
 namespace IPhoneMirror.App.Services;
 
-internal enum DTouchFlowKind { Wait, WaitText, Manual, ConfirmText }
+internal enum DTouchFlowKind { Wait, WaitText, Manual, ConfirmText, WaitAllText, WaitAnyText }
 internal sealed record DTouchFlowRegion(double Left, double Top, double Right, double Bottom)
 {
     internal bool IsValid => double.IsFinite(Left) && double.IsFinite(Top) &&
@@ -35,6 +35,34 @@ internal sealed record DTouchFlowDocument(int Version, DTouchFlowStep[] Steps);
 
 internal static class DTouchFlow
 {
+    internal static bool IsTextKind(DTouchFlowKind kind) => kind is
+        DTouchFlowKind.WaitText or DTouchFlowKind.ConfirmText or DTouchFlowKind.WaitAllText or DTouchFlowKind.WaitAnyText;
+    internal static bool IsMultiText(DTouchFlowKind kind) =>
+        kind is DTouchFlowKind.WaitAllText or DTouchFlowKind.WaitAnyText;
+
+    internal static string[] Conditions(string text) => text.Split('|', StringSplitOptions.TrimEntries);
+    internal static bool ValidConditions(string text)
+    {
+        var phrases = Conditions(text);
+        return phrases.Length is >= 2 and <= 8 &&
+            phrases.All(p => p.Length is >= 1 and <= 80) &&
+            phrases.Distinct(StringComparer.OrdinalIgnoreCase).Count() == phrases.Length;
+    }
+
+    // Each condition is evaluated against the same recognized page. No input
+    // action, amount comparison, or purchase decision is generated here.
+    internal static bool TextConditionMet(DTouchFlowStep step, ScreenTextPage page, Rect? region)
+    {
+        bool Has(string text) => page.Find(text, step.Exact, limit: 1, region: region).Count != 0;
+        return step.Kind switch
+        {
+            DTouchFlowKind.WaitAllText => ValidConditions(step.Text) && Conditions(step.Text).All(Has),
+            DTouchFlowKind.WaitAnyText => ValidConditions(step.Text) && Conditions(step.Text).Any(Has),
+            DTouchFlowKind.WaitText => Has(step.Text),
+            _ => false,
+        };
+    }
+
     internal const int MaxSteps = 50;
     internal const int MaxBytes = 65536;
     private static readonly JsonSerializerOptions Json = new()
@@ -54,8 +82,9 @@ internal static class DTouchFlow
                 step.Text.Length > 256 || step.Seconds is < 1 or > 120 ||
                 (step.Kind != DTouchFlowKind.Wait && string.IsNullOrWhiteSpace(step.Text)) ||
                 (step.Region is not null && (!step.Region.IsValid ||
-                    step.Kind is not (DTouchFlowKind.WaitText or DTouchFlowKind.ConfirmText))) ||
-                (step.Kind is (DTouchFlowKind.WaitText or DTouchFlowKind.ConfirmText) && (step.Text.Contains('\r') || step.Text.Contains('\n'))))
+                    !IsTextKind(step.Kind))) ||
+                (IsTextKind(step.Kind) && (step.Text.Contains('\r') || step.Text.Contains('\n'))) ||
+                (IsMultiText(step.Kind) && !ValidConditions(step.Text)))
                 throw new InvalidDataException("DTouchFlowInvalid");
     }
 

@@ -38,7 +38,7 @@ public partial class MainWindow
             return bitmap;
         }
 
-        async Task<bool> ReadText(DTouchFlowStep step, CancellationToken cancellation)
+        async Task<(ScreenTextPage Page, Rect? Region)> ReadPage(DTouchFlowRegion? scope, CancellationToken cancellation)
         {
             if (!Current() || source is null)
                 throw new InvalidOperationException(LocalizationService.Get("DTouchFlowDevice"));
@@ -48,11 +48,21 @@ public partial class MainWindow
                 cancellation.ThrowIfCancellationRequested();
                 var frame = capture() ?? throw new InvalidOperationException(LocalizationService.Get("ScreenshotNoFrame"));
                 var recognized = await ScreenTextRecognition.ReadPageAsync(frame, cancellation);
-                return (recognized, step.Region?.ToPixels(checked((int)frame.Width), checked((int)frame.Height)));
+                return (recognized, scope?.ToPixels(checked((int)frame.Width), checked((int)frame.Height)));
             }, cancellation);
             cancellation.ThrowIfCancellationRequested();
             if (!Current()) throw new InvalidOperationException(LocalizationService.Get("DTouchFlowDevice"));
-            return page.Find(step.Text, step.Exact, limit: 1, region: region).Count != 0;
+            return (page, region);
+        }
+        async Task<bool> ReadText(DTouchFlowStep step, CancellationToken cancellation)
+        {
+            var (page, region) = await ReadPage(step.Region, cancellation);
+            return DTouchFlow.TextConditionMet(step, page, region);
+        }
+        async Task<string[]> ReviewAmounts(CancellationToken cancellation)
+        {
+            var (page, _) = await ReadPage(null, cancellation);
+            return DTouchAmountReview.ExtractLines(page.Text);
         }
         async Task ConfirmText(DTouchFlowStep step,
             Func<string, System.Windows.Media.Imaging.BitmapSource, CancellationToken, Task> confirm,
@@ -111,7 +121,7 @@ public partial class MainWindow
                 return; // Never retry a confirmed input.
             }
         }
-        var window = new DTouchFlowWindow(ReadText, Current, ConfirmText, CaptureRegion) { Owner = this };
+        var window = new DTouchFlowWindow(ReadText, Current, ConfirmText, CaptureRegion, ReviewAmounts) { Owner = this };
         _dtouchFlow = window;
         window.Closed += (_, _) => { if (ReferenceEquals(_dtouchFlow, window)) _dtouchFlow = null; };
         window.Show();

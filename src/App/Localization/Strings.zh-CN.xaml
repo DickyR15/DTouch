@@ -2299,6 +2299,12 @@
     <sys:String x:Key="DTouchFlowRegionCancel">取消</sys:String>
     <sys:String x:Key="DTouchFlowRegionCaptureFailed">无法获取区域设置画面，请确认设备连接。</sys:String>
     <sys:String x:Key="DTouchFlowRegionLabel">区域</sys:String>
+    <sys:String x:Key="DTouchFlowWaitAllText">等待全部文字</sys:String>
+    <sys:String x:Key="DTouchFlowWaitAnyText">等待任一文字</sys:String>
+    <sys:String x:Key="DTouchFlowConditionHint">每组文字以 | 分隔（2–8 组）</sys:String>
+    <sys:String x:Key="DTouchFlowReviewAmounts">只读 OCR 金额查看</sys:String>
+    <sys:String x:Key="DTouchFlowReviewHint">以下为 OCR 识别的金额／折扣文字，请对照手机原画面核对。不代表已确认优惠或付款金额。</sys:String>
+    <sys:String x:Key="DTouchFlowReviewEmpty">未识别到金额或折扣文字。</sys:String>
     <system:String x:Key="ProjectionAudioTitle">投屏声音输出</system:String>
     <system:String x:Key="ProjectionAudioWindows">Windows</system:String>
     <system:String x:Key="ProjectionAudioDevice">仅手机</system:String>
