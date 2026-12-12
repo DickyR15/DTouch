@@ -110,7 +110,7 @@
                                     <Image Source="pack://application:,,,/Assets/iPhoneMirror.png" Width="46" Height="46"/>
                                 </Border>
                                 <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                    <TextBlock Text="iPhoneMirror" Style="{StaticResource SubWindowTitle}"/>
+                                    <TextBlock Text="DTouch" Style="{StaticResource SubWindowTitle}"/>
                                     <Button x:Name="AboutVersionButton" Content="{Binding VersionText}"
                                             Click="OnVersionClick" Background="Transparent" BorderThickness="0" Padding="0"
                                             HorizontalAlignment="Left" MinHeight="24" Cursor="Hand"
@@ -162,7 +162,7 @@
                                 <ColumnDefinition Width="12"/>
                                 <ColumnDefinition Width="*"/>
                             </Grid.ColumnDefinitions>
-                            <Border x:Name="UpdateSettingsCard" Style="{StaticResource AboutInfoCard}">
+                            <Border x:Name="UpdateSettingsCard" Style="{StaticResource AboutInfoCard}" IsEnabled="False">
                                 <StackPanel>
                                     <DockPanel LastChildFill="True">
                                         <ui:SymbolIcon DockPanel.Dock="Left" Symbol="ArrowDownload20" FontSize="19"

@@ -876,7 +876,7 @@
             <StackPanel x:Name="WorkspaceHeading" ToolTip="{DynamicResource AppSubtitleConnectivity}" VerticalAlignment="Center">
                 <Grid HorizontalAlignment="Left">
                     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                    <TextBlock x:Name="WorkspaceTitleText" Text="iPhoneMirror" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"
+                    <TextBlock x:Name="WorkspaceTitleText" Text="DTouch" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"
                                FontSize="{DynamicResource FontSize24}" FontWeight="SemiBold" VerticalAlignment="Center"/>
                     <Border x:Name="VersionBadge" Grid.Column="1" Margin="10,1,0,0" Padding="9,3" CornerRadius="12" HorizontalAlignment="Left"
                             ToolTip="{Binding DriverState}"

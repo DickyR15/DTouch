@@ -25,6 +25,8 @@ public partial class App : Application
     private CompactLaunchChannel? _compactLaunchChannel;
     private int _remoteShutdownRequested;
     private bool _startupUpdateCheckStarted;
+    // Development fork must never install an upstream iPhoneMirror release.
+    private static readonly bool DTouchReleaseFeedEnabled = false;
     private bool _settingsSessionStarted;
     private bool _settingsReadFailed;
 
@@ -188,7 +190,7 @@ public partial class App : Application
 
     private async Task CheckForStartupUpdatesAsync()
     {
-        if (_startupUpdateCheckStarted || !UpdateSettings.CheckOnStartup || LaunchOptions.Enabled) return;
+        if (!DTouchReleaseFeedEnabled || _startupUpdateCheckStarted || !UpdateSettings.CheckOnStartup || LaunchOptions.Enabled) return;
         _startupUpdateCheckStarted = true;
         try
         {
@@ -210,6 +212,7 @@ public partial class App : Application
     internal async Task<ReleaseInfo?> CheckForUpdatesAsync(bool manual,
         CancellationToken cancellationToken = default)
     {
+        if (!DTouchReleaseFeedEnabled) return null;
         var settings = UpdateSettings.Clone();
         if (manual && !settings.NotifyStableReleases &&
             !settings.NotifyPrereleaseReleases)

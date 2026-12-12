@@ -1,3 +1,9 @@
+# DTouch — native development preview
+
+**DTouch 1.0.0-dev.3** is a GPL-3.0-only development fork of [RayrenSX/iPhoneMirror](https://github.com/RayrenSX/iPhoneMirror). This branch retains the original native mirroring, USB control, and hardware rendering implementation. Original copyright, license and attribution remain intact. This is not an official upstream release; upstream links below refer to iPhoneMirror, not DTouch. No DTouch binary has been released. Upstream application updates are disabled in this preview until a separate DTouch release feed exists. Internal executable and component names remain unchanged for build compatibility.
+
+---
+
 <p align="center">
   <img src="src/App/Assets/iPhoneMirror.png" width="96" alt="iPhoneMirror icon">
 </p>

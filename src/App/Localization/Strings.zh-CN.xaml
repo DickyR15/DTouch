@@ -3,7 +3,7 @@
                     xmlns:system="clr-namespace:System;assembly=mscorlib"
                     xmlns:sys="clr-namespace:System;assembly=mscorlib">
     <FontFamily x:Key="NavigationTextFontFamily">Microsoft YaHei UI</FontFamily>
-    <system:String x:Key="WindowTitle">iPhoneMirror — USB iPhone/iPad 投屏</system:String>
+    <system:String x:Key="WindowTitle">DTouch — USB iPhone/iPad 投屏</system:String>
     <system:String x:Key="AppSubtitle">Windows 有线 iPhone/iPad 屏幕采集</system:String>
     <system:String x:Key="LanguageSystem">跟随系统</system:String>
     <system:String x:Key="LanguageChinese">简体中文</system:String>
@@ -165,7 +165,7 @@
     <system:String x:Key="WirelessControlOperationFailedFormat">无线控制操作失败：{0}</system:String>
     <system:String x:Key="BluetoothControlStartFailedFormat">蓝牙控制启动失败：{0}</system:String>
     <system:String x:Key="UsbControlTitle">有线控制</system:String>
-    <system:String x:Key="StartupErrorHeading">iPhoneMirror 无法启动</system:String>
+    <system:String x:Key="StartupErrorHeading">DTouch 无法启动</system:String>
     <system:String x:Key="StartupErrorLogLabel">诊断日志</system:String>
     <system:String x:Key="StartupErrorDetails">错误详情</system:String>
     <system:String x:Key="StartupErrorOpenLog">打开日志位置</system:String>
@@ -671,7 +671,7 @@
     <system:String x:Key="BackImageSettings">返回</system:String>
     <system:String x:Key="Save">保存</system:String>
     <system:String x:Key="VideoPipelineAppliedFormat">已应用视频管线：{0}</system:String>
-    <system:String x:Key="WindowTitleConnectivity">iPhoneMirror - iPhone/iPad 投屏</system:String>
+    <system:String x:Key="WindowTitleConnectivity">DTouch - iPhone/iPad 投屏</system:String>
     <system:String x:Key="AppSubtitleConnectivity">Windows USB 低延迟与 AirPlay 无线投屏</system:String>
     <system:String x:Key="WirelessReceiverTitle">无线 AirPlay</system:String>
     <system:String x:Key="WirelessReceiverNameLabel">接收端名称</system:String>
@@ -751,7 +751,7 @@
     <system:String x:Key="MediaCastStarting">正在启动视频投放接收端…</system:String>
     <system:String x:Key="MediaCastReceiverMissing">缺少视频投放组件。请重新安装完整的 iPhoneMirror 安装包。</system:String>
     <system:String x:Key="MediaCastRequiresOriginalBackend">视频应用投屏仅支持“原始方案”无线接收端。</system:String>
-    <system:String x:Key="MediaCastWindowTitle">iPhoneMirror 视频应用投屏</system:String>
+    <system:String x:Key="MediaCastWindowTitle">DTouch 视频应用投屏</system:String>
     <system:String x:Key="MediaCastWaitingVideo">等待视频 App 投放内容…</system:String>
     <system:String x:Key="MediaCastLoadingVideo">正在加载投放的视频…</system:String>
     <system:String x:Key="MediaCastPlay">播放</system:String>
@@ -1063,7 +1063,7 @@
     <system:String x:Key="DeveloperPreviewUpdateTitle">开发者更新预览</system:String>
     <system:String x:Key="DeveloperPreviewUpdateBody">这是发布说明布局的本地预览。下载按钮已禁用，不会访问网络或启动安装程序。</system:String>
     <system:String x:Key="DeveloperStartupErrorBody">模拟启动失败。</system:String>
-    <system:String x:Key="DeveloperNativePreviewTitle">iPhoneMirror 独立预览</system:String>
+    <system:String x:Key="DeveloperNativePreviewTitle">DTouch 独立预览</system:String>
     <system:String x:Key="DeveloperNativePreviewBody">原生预览窗口</system:String>
     <system:String x:Key="ControlPreparing">正在准备控制连接…</system:String>
     <system:String x:Key="ControlCloseCountdown">窗口将在 {0} 秒后关闭</system:String>

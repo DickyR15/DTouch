@@ -3,7 +3,7 @@
                     xmlns:system="clr-namespace:System;assembly=mscorlib"
                     xmlns:sys="clr-namespace:System;assembly=mscorlib">
     <FontFamily x:Key="NavigationTextFontFamily">Segoe UI</FontFamily>
-    <system:String x:Key="WindowTitle">iPhoneMirror — USB iPhone/iPad Mirroring</system:String>
+    <system:String x:Key="WindowTitle">DTouch — USB iPhone/iPad Mirroring</system:String>
     <system:String x:Key="AppSubtitle">Wired iPhone/iPad screen capture for Windows</system:String>
     <system:String x:Key="LanguageSystem">System default</system:String>
     <system:String x:Key="LanguageChinese">简体中文</system:String>
@@ -165,7 +165,7 @@
     <system:String x:Key="WirelessControlOperationFailedFormat">Wireless control operation failed: {0}</system:String>
     <system:String x:Key="BluetoothControlStartFailedFormat">Bluetooth control startup failed: {0}</system:String>
     <system:String x:Key="UsbControlTitle">Wired control</system:String>
-    <system:String x:Key="StartupErrorHeading">iPhoneMirror could not start</system:String>
+    <system:String x:Key="StartupErrorHeading">DTouch could not start</system:String>
     <system:String x:Key="StartupErrorLogLabel">Diagnostic log</system:String>
     <system:String x:Key="StartupErrorDetails">Error details</system:String>
     <system:String x:Key="StartupErrorOpenLog">Open log location</system:String>
@@ -671,7 +671,7 @@
     <system:String x:Key="BackImageSettings">Back</system:String>
     <system:String x:Key="Save">Save</system:String>
     <system:String x:Key="VideoPipelineAppliedFormat">Video pipeline applied: {0}</system:String>
-    <system:String x:Key="WindowTitleConnectivity">iPhoneMirror - iPhone/iPad Mirroring</system:String>
+    <system:String x:Key="WindowTitleConnectivity">DTouch - iPhone/iPad Mirroring</system:String>
     <system:String x:Key="AppSubtitleConnectivity">Low-latency USB and wireless AirPlay mirroring for Windows</system:String>
     <system:String x:Key="WirelessReceiverTitle">Wireless AirPlay</system:String>
     <system:String x:Key="WirelessReceiverNameLabel">Receiver name</system:String>
@@ -751,7 +751,7 @@
     <system:String x:Key="MediaCastStarting">Starting the video casting receiver…</system:String>
     <system:String x:Key="MediaCastReceiverMissing">The video casting component is missing. Reinstall the full iPhoneMirror package.</system:String>
     <system:String x:Key="MediaCastRequiresOriginalBackend">Video app casting is available only with the Original wireless receiver implementation.</system:String>
-    <system:String x:Key="MediaCastWindowTitle">iPhoneMirror Video App Casting</system:String>
+    <system:String x:Key="MediaCastWindowTitle">DTouch Video App Casting</system:String>
     <system:String x:Key="MediaCastWaitingVideo">Waiting for a video app to cast content…</system:String>
     <system:String x:Key="MediaCastLoadingVideo">Loading the cast video…</system:String>
     <system:String x:Key="MediaCastPlay">Play</system:String>
@@ -1063,7 +1063,7 @@
     <system:String x:Key="DeveloperPreviewUpdateTitle">Developer update preview</system:String>
     <system:String x:Key="DeveloperPreviewUpdateBody">This is a local preview of the release-notes layout. Downloading is disabled and no network or installer is started.</system:String>
     <system:String x:Key="DeveloperStartupErrorBody">Simulated startup failure.</system:String>
-    <system:String x:Key="DeveloperNativePreviewTitle">iPhoneMirror independent preview</system:String>
+    <system:String x:Key="DeveloperNativePreviewTitle">DTouch independent preview</system:String>
     <system:String x:Key="DeveloperNativePreviewBody">Native preview window</system:String>
     <system:String x:Key="ControlPreparing">Preparing the control connection…</system:String>
     <system:String x:Key="ControlCloseCountdown">This window closes in {0} s</system:String>

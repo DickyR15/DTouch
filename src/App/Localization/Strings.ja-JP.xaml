@@ -3,7 +3,7 @@
                     xmlns:system="clr-namespace:System;assembly=mscorlib"
                     xmlns:sys="clr-namespace:System;assembly=mscorlib">
     <FontFamily x:Key="NavigationTextFontFamily">Yu Gothic UI</FontFamily>
-    <system:String x:Key="WindowTitle">iPhoneMirror — USB接続のiPhone/iPadミラーリング</system:String>
+    <system:String x:Key="WindowTitle">DTouch — USB接続のiPhone/iPadミラーリング</system:String>
     <system:String x:Key="AppSubtitle">iPhone/iPadの画面を有線でWindowsに取り込みます</system:String>
     <system:String x:Key="LanguageSystem">システムの設定に従う</system:String>
     <system:String x:Key="LanguageChinese">简体中文</system:String>
@@ -165,7 +165,7 @@
     <system:String x:Key="WirelessControlOperationFailedFormat">無線操作に失敗しました: {0}</system:String>
     <system:String x:Key="BluetoothControlStartFailedFormat">Bluetooth操作を開始できませんでした: {0}</system:String>
     <system:String x:Key="UsbControlTitle">有線操作</system:String>
-    <system:String x:Key="StartupErrorHeading">iPhoneMirrorを起動できませんでした</system:String>
+    <system:String x:Key="StartupErrorHeading">DTouchを起動できませんでした</system:String>
     <system:String x:Key="StartupErrorLogLabel">診断ログ</system:String>
     <system:String x:Key="StartupErrorDetails">エラーの詳細</system:String>
     <system:String x:Key="StartupErrorOpenLog">ログの場所を開く</system:String>
@@ -671,7 +671,7 @@
     <system:String x:Key="BackImageSettings">戻る</system:String>
     <system:String x:Key="Save">保存</system:String>
     <system:String x:Key="VideoPipelineAppliedFormat">映像パイプラインを適用しました: {0}</system:String>
-    <system:String x:Key="WindowTitleConnectivity">iPhoneMirror - iPhone/iPadミラーリング</system:String>
+    <system:String x:Key="WindowTitleConnectivity">DTouch - iPhone/iPadミラーリング</system:String>
     <system:String x:Key="AppSubtitleConnectivity">Windows向けの低遅延なUSBミラーリングと、無線のAirPlayミラーリング</system:String>
     <system:String x:Key="WirelessReceiverTitle">無線AirPlay</system:String>
     <system:String x:Key="WirelessReceiverNameLabel">レシーバー名</system:String>
@@ -751,7 +751,7 @@
     <system:String x:Key="MediaCastStarting">動画キャストのレシーバーを起動しています…</system:String>
     <system:String x:Key="MediaCastReceiverMissing">動画キャストのコンポーネントが見つかりません。iPhoneMirrorの完全版パッケージをインストールし直してください。</system:String>
     <system:String x:Key="MediaCastRequiresOriginalBackend">動画アプリのキャストは、無線レシーバーの実装がオリジナルのときだけ使えます。</system:String>
-    <system:String x:Key="MediaCastWindowTitle">iPhoneMirror動画アプリのキャスト</system:String>
+    <system:String x:Key="MediaCastWindowTitle">DTouch動画アプリのキャスト</system:String>
     <system:String x:Key="MediaCastWaitingVideo">動画アプリからのキャストを待っています…</system:String>
     <system:String x:Key="MediaCastLoadingVideo">キャストされた動画を読み込んでいます…</system:String>
     <system:String x:Key="MediaCastPlay">再生</system:String>
@@ -1063,7 +1063,7 @@
     <system:String x:Key="DeveloperPreviewUpdateTitle">開発者向けアップデートのプレビュー</system:String>
     <system:String x:Key="DeveloperPreviewUpdateBody">リリースノートのレイアウトをローカルで確認するプレビューです。ダウンロードは無効で、ネットワークやインストーラーも起動しません。</system:String>
     <system:String x:Key="DeveloperStartupErrorBody">起動エラーのプレビューです。</system:String>
-    <system:String x:Key="DeveloperNativePreviewTitle">iPhoneMirror独立プレビュー</system:String>
+    <system:String x:Key="DeveloperNativePreviewTitle">DTouch独立プレビュー</system:String>
     <system:String x:Key="DeveloperNativePreviewBody">ネイティブのプレビューウィンドウ</system:String>
     <system:String x:Key="ControlPreparing">操作用の接続を準備しています…</system:String>
     <system:String x:Key="ControlCloseCountdown">このウィンドウは{0}秒後に閉じます</system:String>
