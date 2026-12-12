@@ -27,6 +27,17 @@ internal sealed class ScreenTextSelectionSurface(BitmapSource image) : Framework
 
     internal void SelectAll() => SetSelection(0, _page?.Text.Length ?? 0);
 
+    internal void SelectMatch(ScreenTextPage.SearchMatch? match)
+    {
+        if (_page is null || match is null || match.Start < 0 ||
+            match.End > _page.Text.Length || match.Start >= match.End)
+        {
+            SetSelection(0, 0);
+            return;
+        }
+        SetSelection(match.Start, match.End);
+    }
+
     private Rect ImageBounds => new(RenderSize);
 
     internal Point ToSurface(Point imagePoint)

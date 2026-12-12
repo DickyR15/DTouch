@@ -23,16 +23,16 @@
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
     <AssemblyName>iPhoneMirror</AssemblyName>
     <RootNamespace>IPhoneMirror.App</RootNamespace>
-    <Version>1.8.5-pre7</Version>
-    <AssemblyVersion>1.8.5.0</AssemblyVersion>
-    <FileVersion>1.8.5.0</FileVersion>
-    <Authors>RayrenSX</Authors>
-    <Product>iPhoneMirror</Product>
+    <Version>1.0.0-dev.3</Version>
+    <AssemblyVersion>1.0.0.0</AssemblyVersion>
+    <FileVersion>1.0.0.0</FileVersion>
+    <Authors>RayrenSX; DickyR15</Authors>
+    <Product>DTouch</Product>
     <Description>Low-latency iPhone screen mirroring for Windows over USB and AirPlay.</Description>
     <Copyright>Copyright (c) 2026 RayrenSX</Copyright>
-    <RepositoryUrl>https://github.com/RayrenSX/iPhoneMirror</RepositoryUrl>
+    <RepositoryUrl>https://github.com/DickyR15/DTouch</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
-    <PackageProjectUrl>https://github.com/RayrenSX/iPhoneMirror</PackageProjectUrl>
+    <PackageProjectUrl>https://github.com/DickyR15/DTouch</PackageProjectUrl>
     <PackageLicenseExpression>GPL-3.0-only</PackageLicenseExpression>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>Assets\iPhoneMirror.ico</ApplicationIcon>

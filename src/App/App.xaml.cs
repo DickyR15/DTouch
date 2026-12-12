@@ -25,6 +25,8 @@ public partial class App : Application
     private CompactLaunchChannel? _compactLaunchChannel;
     private int _remoteShutdownRequested;
     private bool _startupUpdateCheckStarted;
+    // Development fork must never install an upstream iPhoneMirror release.
+    private static readonly bool DTouchReleaseFeedEnabled = false;
     private bool _settingsSessionStarted;
     private bool _settingsReadFailed;
 
@@ -81,6 +83,15 @@ public partial class App : Application
             base.OnStartup(e);
 
             _singleInstanceCoordinator = new SingleInstanceCoordinator();
+            // The native device and driver resources remain shared with upstream.
+            // Do not signal an upstream instance to shut down from a renamed preview.
+            if (IsPortableDTouch() && (HasUpstreamInstance() ||
+                (!_singleInstanceCoordinator.OwnsPrimaryInstance && !_singleInstanceCoordinator.HasPreExistingInstance())))
+            {
+                MessageBox.Show("請先關閉原版 iPhoneMirror，再啟動 DTouch。", "DTouch", MessageBoxButton.OK, MessageBoxImage.Information);
+                Shutdown(0);
+                return;
+            }
             if (!_singleInstanceCoordinator.OwnsPrimaryInstance ||
                 _singleInstanceCoordinator.HasPreExistingInstance())
             {
@@ -142,6 +153,26 @@ public partial class App : Application
         }
     }
 
+    private static bool IsPortableDTouch() => string.Equals(
+        System.IO.Path.GetFileName(Environment.ProcessPath), "DTouch.exe", StringComparison.OrdinalIgnoreCase);
+
+    private static bool HasUpstreamInstance()
+    {
+        using var current = System.Diagnostics.Process.GetCurrentProcess();
+        var candidates = System.Diagnostics.Process.GetProcessesByName("iPhoneMirror");
+        try
+        {
+            foreach (var process in candidates)
+            {
+                try { if (process.SessionId == current.SessionId) return true; }
+                catch (InvalidOperationException) { }
+                catch (System.ComponentModel.Win32Exception) { return true; }
+            }
+            return false;
+        }
+        finally { foreach (var process in candidates) process.Dispose(); }
+    }
+
     private void LoadStartupSettings(bool primaryInstance)
     {
         UpdateSettings = _settingsStore.Load(out _settingsReadFailed, persistMigrations: primaryInstance);
@@ -188,7 +219,7 @@ public partial class App : Application
 
     private async Task CheckForStartupUpdatesAsync()
     {
-        if (_startupUpdateCheckStarted || !UpdateSettings.CheckOnStartup || LaunchOptions.Enabled) return;
+        if (!DTouchReleaseFeedEnabled || _startupUpdateCheckStarted || !UpdateSettings.CheckOnStartup || LaunchOptions.Enabled) return;
         _startupUpdateCheckStarted = true;
         try
         {
@@ -210,6 +241,7 @@ public partial class App : Application
     internal async Task<ReleaseInfo?> CheckForUpdatesAsync(bool manual,
         CancellationToken cancellationToken = default)
     {
+        if (!DTouchReleaseFeedEnabled) return null;
         var settings = UpdateSettings.Clone();
         if (manual && !settings.NotifyStableReleases &&
             !settings.NotifyPrereleaseReleases)

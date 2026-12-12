@@ -32,9 +32,6 @@ public partial class AboutWindow : IPhoneMirror.UI.Controls.RoundedWindow, INoti
     private string _updateStatus;
     private int _versionClickCount;
     private DateTime _lastVersionClickUtc;
-    private double _overviewHeight = 722;
-    private double _supportHeight = 842;
-    private bool _supportPageSelected;
 
     private void OnVersionClick(object sender, RoutedEventArgs e)
     {
@@ -49,8 +46,6 @@ public partial class AboutWindow : IPhoneMirror.UI.Controls.RoundedWindow, INoti
     public event PropertyChangedEventHandler? PropertyChanged;
     public string VersionText => VersionManager.DisplayVersion;
     public string DiagnosticPath => DiagnosticLogger.DirectoryPath;
-    public string DonationRecipientName => DonationAssets.RecipientDisplayName;
-    public string DonationOfficialAddress => ProjectUrl;
     public object MainViewModel => _mainViewModel;
     public string DisplayedLogText
     {
@@ -143,7 +138,6 @@ public partial class AboutWindow : IPhoneMirror.UI.Controls.RoundedWindow, INoti
         _diagnosticStatus = LocalizationService.Get("DiagnosticsRetentionSummary");
         DataContext = this;
         InitializeComponent();
-        InitializeDonationImages();
         _mainViewModel.PropertyChanged += OnMainViewModelChanged;
         ThemeService.Attach(this);
         LocalizationService.RefreshWhenLanguageChanges(this, () =>
@@ -169,19 +163,6 @@ public partial class AboutWindow : IPhoneMirror.UI.Controls.RoundedWindow, INoti
     private void OnAboutTabChanged(object sender, SelectionChangedEventArgs e)
     {
         if (!ReferenceEquals(e.Source, AboutTabs)) return;
-        if (IsLoaded && WindowState == WindowState.Normal)
-        {
-            var support = ReferenceEquals(AboutTabs.SelectedItem, DonationTab);
-            if (support != _supportPageSelected)
-            {
-                if (_supportPageSelected) _supportHeight = ActualHeight;
-                else _overviewHeight = ActualHeight;
-                var available = IPhoneMirror.SharedUI.Services.WindowWorkAreaController.GetAvailableSize(this);
-                var ratio = System.Windows.Media.VisualTreeHelper.GetDpi(this).DpiScaleY > 1 ? 0.8 : 1;
-                Height = Math.Max(MinHeight, Math.Min(support ? _supportHeight : _overviewHeight, available.Height * ratio));
-            }
-            _supportPageSelected = support;
-        }
         UpdateLogPolling();
     }
 
@@ -482,21 +463,6 @@ public partial class AboutWindow : IPhoneMirror.UI.Controls.RoundedWindow, INoti
     private void OnGitHubClick(object sender, RoutedEventArgs e) =>
         Open(ProjectUrl);
 
-    private void OnDonationHeaderSizeChanged(object sender, SizeChangedEventArgs e)
-    {
-        var stacked = e.NewSize.Width < 560;
-        Grid.SetColumnSpan(DonationHeaderIntro, stacked ? 2 : 1);
-        DonationHeaderIntro.Margin = stacked ? new Thickness(0, 0, 0, 12) : new Thickness(0, 0, 16, 0);
-        Grid.SetColumn(DonationHeaderActions, stacked ? 0 : 1);
-        Grid.SetColumnSpan(DonationHeaderActions, stacked ? 2 : 1);
-        Grid.SetRow(DonationHeaderActions, stacked ? 1 : 0);
-        DonationHeaderActions.HorizontalAlignment = stacked ? HorizontalAlignment.Left : HorizontalAlignment.Right;
-    }
-
-    private void OnCopyProjectLinkClick(object sender, RoutedEventArgs e) =>
-        CopyWithFeedback(ProjectUrl, DonationCopyLinkLabel,
-            "DonationProjectLinkCopied", "DonationProjectLinkCopyFailed");
-
     private void CopyWithFeedback(string text, TextBlock label, string copiedKey, string failedKey)
     {
         try
@@ -517,41 +483,7 @@ public partial class AboutWindow : IPhoneMirror.UI.Controls.RoundedWindow, INoti
     {
         _copyFeedbackTimer.Stop();
         LogCopyLabel.SetResourceReference(TextBlock.TextProperty, "LogCopy");
-        DonationCopyLinkLabel.SetResourceReference(TextBlock.TextProperty, "DonationCopyProjectLink");
     }
-
-    private void InitializeDonationImages()
-    {
-        try
-        {
-            var wechat = DonationAssets.Load(DonationPaymentMethod.WeChat);
-            var alipay = DonationAssets.Load(DonationPaymentMethod.Alipay);
-            WeChatDonationQrCode.Source = wechat;
-            AlipayDonationQrCode.Source = alipay;
-            DonationPaymentCards.Visibility = Visibility.Visible;
-        }
-        catch (Exception error)
-        {
-            WeChatDonationQrCode.Source = null;
-            AlipayDonationQrCode.Source = null;
-            DonationPaymentCards.Visibility = Visibility.Collapsed;
-            DonationIntegrityError.Visibility = Visibility.Visible;
-            DiagnosticLogger.Exception("about", "donation_integrity_failed", error);
-        }
-    }
-
-    private void OnDonationCardsSizeChanged(object sender, SizeChangedEventArgs e)
-    {
-        var stacked = e.NewSize.Width < 640;
-        Grid.SetColumnSpan(WeChatDonationCard, stacked ? 3 : 1);
-        Grid.SetColumn(AlipayDonationCard, stacked ? 0 : 2);
-        Grid.SetColumnSpan(AlipayDonationCard, stacked ? 3 : 1);
-        Grid.SetRow(AlipayDonationCard, stacked ? 2 : 0);
-        DonationCardsRowGap.Height = new GridLength(stacked ? 16 : 0);
-    }
-
-    private void OnSupportAuthorClick(object sender, RoutedEventArgs e) =>
-        AboutTabs.SelectedItem = DonationTab;
 
     private void OnChangelogClick(object sender, RoutedEventArgs e)
     {

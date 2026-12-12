@@ -876,7 +876,7 @@
             <StackPanel x:Name="WorkspaceHeading" ToolTip="{DynamicResource AppSubtitleConnectivity}" VerticalAlignment="Center">
                 <Grid HorizontalAlignment="Left">
                     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                    <TextBlock x:Name="WorkspaceTitleText" Text="iPhoneMirror" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"
+                    <TextBlock x:Name="WorkspaceTitleText" Text="DTouch" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"
                                FontSize="{DynamicResource FontSize24}" FontWeight="SemiBold" VerticalAlignment="Center"/>
                     <Border x:Name="VersionBadge" Grid.Column="1" Margin="10,1,0,0" Padding="9,3" CornerRadius="12" HorizontalAlignment="Left"
                             ToolTip="{Binding DriverState}"
@@ -1361,6 +1361,16 @@
                                     <Grid.ColumnDefinitions><ColumnDefinition Width="24"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                                     <controls:ThemedSymbolIcon Style="{StaticResource ButtonSymbolIcon}" Symbol="Copy20" FontSize="18" Width="24" HorizontalAlignment="Left" VerticalAlignment="Center"/>
                                     <TextBlock Text="{DynamicResource CopyScreenText}" Grid.Column="1" Margin="10,0,0,0" TextWrapping="Wrap"/>
+                                </Grid>
+                            </Button>
+                            <Button x:Name="SidebarDTouchWorkflowButton" Click="OnDTouchWorkflowClick"
+                                    Style="{StaticResource MirroringActionButton}"
+                                    AutomationProperties.Name="{DynamicResource DTouchFlowTitle}"
+                                    AutomationProperties.AutomationId="SidebarDTouchWorkflowButton">
+                                <Grid>
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="24"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                    <controls:ThemedSymbolIcon Style="{StaticResource ButtonSymbolIcon}" Symbol="Copy20" FontSize="18" Width="24" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                                    <TextBlock Text="{DynamicResource DTouchFlowTitle}" Grid.Column="1" Margin="10,0,0,0" TextWrapping="Wrap"/>
                                 </Grid>
                             </Button>
                             <Button x:Name="SidebarQuickRefreshButton" Click="OnRefreshPreviewClick"

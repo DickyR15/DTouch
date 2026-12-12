@@ -14,8 +14,16 @@ internal static class ScreenTextRecognition
     {
         cancellation.ThrowIfCancellationRequested();
         ScreenshotService.ValidateFrame(frame);
-        var engine = OcrEngine.TryCreateFromUserProfileLanguages() ??
-            OcrEngine.AvailableRecognizerLanguages.Select(OcrEngine.TryCreateFromLanguage).FirstOrDefault();
+        // Prefer installed Taiwan Traditional Chinese OCR when the UI is zh-TW.
+        // Do not download language packs or require a cloud service.
+        var languages = OcrEngine.AvailableRecognizerLanguages;
+        var engine = LocalizationService.EffectiveCulture.Name == "zh-TW"
+            ? languages.Where(language => language.LanguageTag.Equals("zh-TW", StringComparison.OrdinalIgnoreCase))
+                .Concat(languages.Where(language => language.LanguageTag.StartsWith("zh-Hant", StringComparison.OrdinalIgnoreCase)))
+                .Select(OcrEngine.TryCreateFromLanguage).FirstOrDefault(candidate => candidate is not null)
+            : null;
+        engine ??= OcrEngine.TryCreateFromUserProfileLanguages() ??
+            languages.Select(OcrEngine.TryCreateFromLanguage).FirstOrDefault(candidate => candidate is not null);
         if (engine is null)
             throw new InvalidOperationException(LocalizationService.Get("ScreenTextNoLanguage"));
 

@@ -9,11 +9,6 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
-    inputs:
-      build_installer:
-        description: Build and upload the EXE installer
-        type: boolean
-        default: true
 
 permissions:
   contents: read
@@ -119,25 +114,22 @@ jobs:
         shell: pwsh
         run: dotnet build tools/BluetoothHidStress/BluetoothHidStress.csproj --configuration Release
 
-      - name: Build Windows x64 EXE installer
-        if: github.event_name != 'workflow_dispatch' || inputs.build_installer
+      - name: Package standalone DTouch preview
         shell: pwsh
-        run: ./scripts/build_installer.ps1 -SkipAppBuild
+        run: ./scripts/package_dtouch_preview.ps1
 
-      - name: Upload Windows x64 EXE installer
-        id: installer
-        if: github.event_name != 'workflow_dispatch' || inputs.build_installer
+      - name: Upload DTouch portable preview ZIP
+        id: portable
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          path: outputs/releases/iPhoneMirror-Setup-v*-x64.exe
+          path: outputs/dtouch-preview/DTouch-*-win-x64.zip
           archive: false
           if-no-files-found: error
           retention-days: 14
 
-      - name: Add installer download to summary
-        if: github.event_name != 'workflow_dispatch' || inputs.build_installer
+      - name: Add preview download to summary
         shell: pwsh
         env:
-          INSTALLER_URL: ${{ steps.installer.outputs.artifact-url }}
+          PORTABLE_URL: ${{ steps.portable.outputs.artifact-url }}
         run: |
-          "[Download Windows x64 EXE installer]($env:INSTALLER_URL) (retained for 14 days)" >> $env:GITHUB_STEP_SUMMARY
+          "[Download DTouch portable preview ZIP]($env:PORTABLE_URL) (retained for 14 days)" >> $env:GITHUB_STEP_SUMMARY

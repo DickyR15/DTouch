@@ -149,7 +149,7 @@ internal sealed class FirstRunSetupState
         {
             SetupStep.Welcome => SetupStep.Preferences,
             SetupStep.Preferences => SetupStep.FreeSoftwareNotice,
-            SetupStep.FreeSoftwareNotice => SetupStep.SupportAuthor,
+            SetupStep.FreeSoftwareNotice => SetupStep.ApplicationMode,
             SetupStep.SupportAuthor => SetupStep.ApplicationMode,
             SetupStep.ApplicationMode => SetupStep.Appearance,
             SetupStep.Appearance => SetupStep.Usage,
@@ -184,7 +184,7 @@ internal sealed class FirstRunSetupState
             SetupStep.Preferences => SetupStep.Welcome,
             SetupStep.FreeSoftwareNotice => SetupStep.Preferences,
             SetupStep.SupportAuthor => SetupStep.FreeSoftwareNotice,
-            SetupStep.ApplicationMode => SetupStep.SupportAuthor,
+            SetupStep.ApplicationMode => SetupStep.FreeSoftwareNotice,
             SetupStep.Appearance => SetupStep.ApplicationMode,
             SetupStep.Usage => SetupStep.Appearance,
             SetupStep.ControlIntroduction => SetupStep.Usage,
@@ -240,8 +240,7 @@ internal sealed class FirstRunSetupState
 
 internal sealed class FirstRunSetupStore(string? path = null)
 {
-    internal string PathName { get; } = path ?? Path.Combine(Environment.GetFolderPath(
-        Environment.SpecialFolder.LocalApplicationData), "iPhoneMirror", "first-run-setup.json");
+    internal string PathName { get; } = path ?? Path.Combine(UpdateSettingsStore.UserDataDirectory, "first-run-setup.json");
     internal FirstRunSetupState Load()
     {
         try
@@ -261,6 +260,8 @@ internal sealed class FirstRunSetupStore(string? path = null)
             if (state.Step == SetupStep.WiredControl) state.Step = SetupStep.Profile;
             if (state.Step == SetupStep.WirelessControl) state.Step = SetupStep.Bluetooth;
             if (state.Step == SetupStep.Devices) state.Step = SetupStep.Connection;
+            // Preserve numeric checkpoint compatibility without reopening the retired page.
+            if (state.Step == SetupStep.SupportAuthor) state.Step = SetupStep.ApplicationMode;
             // Older control setup checkpoints split the same binder across three pages.
             if (state.Usage == SetupUsage.MirrorAndControl && state.Step is
                 (SetupStep.WirelessBackend or SetupStep.Wireless or SetupStep.Bluetooth))

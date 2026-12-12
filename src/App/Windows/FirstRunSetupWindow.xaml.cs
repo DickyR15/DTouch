@@ -109,7 +109,6 @@ public partial class FirstRunSetupWindow : IPhoneMirror.UI.Controls.RoundedWindo
             SetupStep.Welcome or SetupStep.Usage or SetupStep.Display => "spark", SetupStep.MirrorConnection => "monitor",
             SetupStep.Preferences => "language", SetupStep.ApplicationMode => "monitor", SetupStep.Appearance => "sun",
             SetupStep.FreeSoftwareNotice => "shield",
-            SetupStep.SupportAuthor => "heart",
             SetupStep.ControlIntroduction or SetupStep.WiredControl => "game",
             SetupStep.WirelessIntroduction or SetupStep.Wireless or SetupStep.WirelessControl or SetupStep.WirelessBackend => "wireless",
             SetupStep.BluetoothIntroduction or SetupStep.Bluetooth => "bluetooth", SetupStep.Environment or SetupStep.WiredDecoder => "settings",
@@ -129,6 +128,7 @@ public partial class FirstRunSetupWindow : IPhoneMirror.UI.Controls.RoundedWindo
     }
     private void Render()
     {
+        if (_state.Step == SetupStep.SupportAuthor) _state.Step = SetupStep.ApplicationMode;
         if (_state.Step != SetupStep.FreeSoftwareNotice) StopNoticeCountdown();
         if (_assessmentVisible) { RenderAssessment(); return; }
         Page.SetResourceReference(MaxWidthProperty, "SetupPageMaxWidth"); Scroller.VerticalContentAlignment = VerticalAlignment.Top;
@@ -146,7 +146,6 @@ public partial class FirstRunSetupWindow : IPhoneMirror.UI.Controls.RoundedWindo
                 welcome.Margin = new(0, 20, 0, 0); Body.Children.Add(welcome); break;
             case SetupStep.Preferences: Preferences(); break;
             case SetupStep.FreeSoftwareNotice: FreeSoftwareNotice(); break;
-            case SetupStep.SupportAuthor: SupportAuthor(); break;
             case SetupStep.ApplicationMode: ApplicationModeChoices(); break;
             case SetupStep.Appearance: AppearanceChoices(); break;
             case SetupStep.Usage:

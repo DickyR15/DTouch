@@ -6,7 +6,7 @@ namespace IPhoneMirror.App.Services;
 
 internal static class AppIdentity
 {
-    internal const string AppUserModelId = "RayrenSX.iPhoneMirror";
+    internal const string AppUserModelId = "DickyR15.DTouch";
     private const uint SemFailCriticalErrors = 0x0001;
     private const int WmSetIcon = 0x0080;
     private const int IconSmall = 0;

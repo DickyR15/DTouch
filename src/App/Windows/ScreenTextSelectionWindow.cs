@@ -32,6 +32,18 @@ internal sealed class ScreenTextSelectionWindow : Window
     private readonly Button _copy;
     private readonly Button _selectAll;
     private readonly ScreenTextSelectionSurface _surface;
+    private readonly Button _find;
+    private readonly Button _tap;
+    private readonly Func<string, Rect, CancellationToken, Task<bool>>? _tapMatch;
+    private CancellationTokenSource? _tapRequest;
+    private readonly StackPanel _searchPanel;
+    private readonly TextBox _query;
+    private readonly CheckBox _exact;
+    private readonly ListBox _results;
+    private readonly TextBlock _searchStatus;
+    private ScreenTextPage? _page;
+    private IReadOnlyList<ScreenTextPage.SearchMatch> _matches = Array.Empty<ScreenTextPage.SearchMatch>();
+    private bool _refreshingSearch;
     private nint _handle;
     private Rect _lastBounds = Rect.Empty;
     private bool _closing;
@@ -40,12 +52,14 @@ internal sealed class ScreenTextSelectionWindow : Window
     private int _copyVersion;
 
     internal ScreenTextSelectionWindow(nint owner, BitmapSource image, Func<ScreenTextPreviewBounds> previewBounds,
-        Func<bool> isCurrent, Action<string> copyText, Brush? screenMask = null)
+        Func<bool> isCurrent, Action<string> copyText, Brush? screenMask = null,
+        Func<string, Rect, CancellationToken, Task<bool>>? tapMatch = null)
     {
         _owner = owner;
         _previewBounds = previewBounds;
         _isCurrent = isCurrent;
         _copyText = copyText;
+        _tapMatch = tapMatch;
         Title = LocalizationService.Get("CopyScreenText");
         Style = new Style(typeof(Window));
         WindowStyle = WindowStyle.None;
@@ -89,6 +103,9 @@ internal sealed class ScreenTextSelectionWindow : Window
         var buttons = new StackPanel { Orientation = Orientation.Horizontal };
         buttons.Children.Add(_selectAll);
         buttons.Children.Add(_copy);
+        _find = ToolbarButton("ScreenTextFind", "ScreenTextFind", "M6,1 A5,5 0 1 0 6,11 A5,5 0 1 0 6,1 M10,10 L14,14", iconOnly: true);
+        _find.IsEnabled = false;
+        buttons.Children.Add(_find);
         var separator = new Border
         {
             Width = 1, Height = 16, VerticalAlignment = VerticalAlignment.Center,
@@ -97,7 +114,42 @@ internal sealed class ScreenTextSelectionWindow : Window
         separator.SetResourceReference(Border.BackgroundProperty, "BorderSoftBrush");
         buttons.Children.Add(separator);
         buttons.Children.Add(close);
-        _toolbar = FloatingCard(buttons, new Thickness(4));
+        _query = new TextBox { MinWidth = 160, MaxLength = 256, Margin = new Thickness(2, 2, 2, 4) };
+        _query.ToolTip = LocalizationService.Get("ScreenTextFindHint");
+        AutomationProperties.SetName(_query, LocalizationService.Get("ScreenTextFindHint"));
+        AutomationProperties.SetAutomationId(_query, "ScreenTextFindQuery");
+        _exact = new CheckBox { Content = LocalizationService.Get("ScreenTextFindExact"), Margin = new Thickness(2) };
+        AutomationProperties.SetAutomationId(_exact, "ScreenTextFindExact");
+        _results = new ListBox { MaxHeight = 96, Width = 220, Margin = new Thickness(2) };
+        AutomationProperties.SetAutomationId(_results, "ScreenTextFindResults");
+        _searchStatus = new TextBlock { TextWrapping = TextWrapping.Wrap, MaxWidth = 220, Margin = new Thickness(2) };
+        _searchStatus.SetResourceReference(TextBlock.ForegroundProperty, "PreviewTextBrush");
+        AutomationProperties.SetLiveSetting(_searchStatus, AutomationLiveSetting.Polite);
+        _searchPanel = new StackPanel { Visibility = Visibility.Collapsed, Margin = new Thickness(2, 4, 2, 0) };
+        _searchPanel.Children.Add(_query);
+        _searchPanel.Children.Add(_exact);
+        _searchPanel.Children.Add(_searchStatus);
+        _searchPanel.Children.Add(_results);
+        _tap = ToolbarButton("ScreenTextTapConfirm", "ScreenTextTapConfirm",
+            "M2,7 L6,11 L13,2", primary: true);
+        _tap.Visibility = _tapMatch is null ? Visibility.Collapsed : Visibility.Visible;
+        _tap.IsEnabled = false;
+        _tap.Click += async (_, _) => await TapSelectedAsync();
+        _searchPanel.Children.Add(_tap);
+        _query.TextChanged += (_, _) => RefreshSearch();
+        _exact.Checked += (_, _) => RefreshSearch();
+        _exact.Unchecked += (_, _) => RefreshSearch();
+        _results.SelectionChanged += (_, _) =>
+        {
+            if (!_refreshingSearch && _results.SelectedIndex >= 0 && _results.SelectedIndex < _matches.Count)
+                _surface.SelectMatch(_matches[_results.SelectedIndex]);
+            UpdateTapEnabled();
+        };
+        _find.Click += (_, _) => ToggleSearch();
+        var toolbarContent = new StackPanel();
+        toolbarContent.Children.Add(buttons);
+        toolbarContent.Children.Add(_searchPanel);
+        _toolbar = FloatingCard(toolbarContent, new Thickness(4));
         var layout = new Canvas { SnapsToDevicePixels = true };
         layout.Children.Add(_surface);
         layout.Children.Add(_statusCard);
@@ -119,6 +171,7 @@ internal sealed class ScreenTextSelectionWindow : Window
         Closed += (_, _) =>
         {
             _closed = true;
+            _tapRequest?.Cancel();
             _timer.Stop();
         };
     }
@@ -155,15 +208,111 @@ internal sealed class ScreenTextSelectionWindow : Window
         _closing = true;
         base.OnClosing(e);
         if (e.Cancel) _closing = false;
+        else _tapRequest?.Cancel();
     }
 
     internal void SetPage(ScreenTextPage page)
     {
+        _page = page;
         _ready = page.Words.Count != 0;
+        _find.IsEnabled = _ready;
         _selectAll.IsEnabled = _ready;
         _surface.Cursor = _ready ? Cursors.IBeam : Cursors.Arrow;
         _surface.SetPage(page);
         if (!_ready) SetStatus(LocalizationService.Get("ScreenTextEmpty"));
+        if (_searchPanel.Visibility == Visibility.Visible) RefreshSearch();
+    }
+
+    private void ToggleSearch()
+    {
+        if (!_ready) return;
+        var show = _searchPanel.Visibility != Visibility.Visible;
+        _searchPanel.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+        if (show)
+        {
+            RefreshSearch();
+            _query.Focus();
+        }
+        else
+        {
+            _surface.Focus();
+        }
+        if (!_lastBounds.IsEmpty) _ = UpdatePlacement();
+    }
+
+    private void RefreshSearch()
+    {
+        if (!_ready || _page is null) return;
+        _refreshingSearch = true;
+        try
+        {
+            _matches = _page.Find(_query.Text, _exact.IsChecked == true, limit: 201);
+            var displayed = Math.Min(200, _matches.Count);
+            _results.ItemsSource = _matches.Take(displayed).Select((match, index) =>
+                LocalizationService.Format("ScreenTextFindResult", index + 1, match.Context)).ToArray();
+            _results.Visibility = displayed > 0 ? Visibility.Visible : Visibility.Collapsed;
+            _searchStatus.Text = string.IsNullOrWhiteSpace(_query.Text)
+                ? LocalizationService.Get("ScreenTextFindHint")
+                : displayed == 0 ? LocalizationService.Get("ScreenTextFindEmpty")
+                : LocalizationService.Format("ScreenTextFindCount", displayed);
+            _results.SelectedIndex = displayed > 0 ? 0 : -1;
+            _surface.SelectMatch(displayed > 0 ? _matches[0] : null);
+        }
+        finally { _refreshingSearch = false; UpdateTapEnabled(); }
+        if (!_lastBounds.IsEmpty) _ = UpdatePlacement();
+    }
+
+    private void UpdateTapEnabled()
+    {
+        _tap.IsEnabled = _tapMatch is not null && _tapRequest is null && _ready &&
+            _results.SelectedIndex >= 0 && _results.SelectedIndex < _matches.Count;
+    }
+
+    private async Task TapSelectedAsync()
+    {
+        var index = _results.SelectedIndex;
+        if (_tapMatch is null || _page is null || _tapRequest is not null ||
+            index < 0 || index >= _matches.Count || !_isCurrent()) return;
+        var match = _matches[index];
+        var text = _page.Text[match.Start..match.End];
+        var bounds = _page.MatchBounds(match);
+        if (bounds.IsEmpty) return;
+        using var request = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        _tapRequest = request;
+        _searchPanel.IsEnabled = false;
+        _find.IsEnabled = false;
+        _selectAll.IsEnabled = false;
+        _copy.IsEnabled = false;
+        _surface.IsHitTestVisible = false;
+        UpdateTapEnabled();
+        _searchStatus.Text = LocalizationService.Get("ScreenTextTapVerifying");
+        try
+        {
+            var sent = await _tapMatch(text, bounds, request.Token);
+            if (!_closed && !_closing)
+            {
+                if (sent) Dismiss();
+                else _searchStatus.Text = LocalizationService.Get("ScreenTextTapFailed");
+            }
+        }
+        catch (Exception error) when (error is not OutOfMemoryException)
+        {
+            if (!_closed && !_closing) _searchStatus.Text = LocalizationService.Get("ScreenTextTapFailed");
+            DiagnosticLogger.Warning("ocr", "tap_not_confirmed", ("type", error.GetType().Name));
+        }
+        finally
+        {
+            _tapRequest = null;
+            if (!_closed && !_closing)
+            {
+                _searchPanel.IsEnabled = true;
+                _find.IsEnabled = _ready;
+                _selectAll.IsEnabled = _ready;
+                _surface.IsHitTestVisible = true;
+                _copy.IsEnabled = !string.IsNullOrWhiteSpace(_surface.Selection);
+                UpdateTapEnabled();
+            }
+        }
     }
 
     internal void SetStatus(string? text)
@@ -191,8 +340,17 @@ internal sealed class ScreenTextSelectionWindow : Window
             e.Handled = true;
             Dismiss();
         }
+        else if (_tapRequest is not null) { e.Handled = true; }
         else if (_ready && Keyboard.Modifiers == ModifierKeys.Control)
         {
+            if (e.Key == Key.F)
+            {
+                e.Handled = true;
+                if (!e.IsRepeat && _searchPanel.Visibility != Visibility.Visible) ToggleSearch();
+                else _query.Focus();
+                return;
+            }
+            if (_query.IsKeyboardFocusWithin || _results.IsKeyboardFocusWithin) return;
             if (e.Key == Key.A)
             {
                 e.Handled = true;

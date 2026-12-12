@@ -54,6 +54,42 @@ internal sealed partial class AutomationService(IAutomationBackend backend, Auto
         await ReleaseLeaseAsync(lease);
     }
 
+    // A user-confirmed local OCR tap uses the same ownership registry as API
+    // clients. It does not start a listener or require an API key.
+    internal async Task<bool> TapFromOcrAsync(string id,
+        Func<AutomationTarget, CancellationToken, Task<(double X, double Y)?>> verify,
+        CancellationToken cancellation)
+    {
+        var target = await backend.ResolveAsync(id, cancellation);
+        if (!target.Device.Online || !target.Device.ControlAvailable ||
+            !target.Device.Capabilities.Tap || !target.Device.Capabilities.Screenshot) return false;
+        var principal = "local-ocr-" + Guid.NewGuid().ToString("N");
+        AutomationOwnership.Lease? lease = null;
+        try
+        {
+            await backend.ReserveAsync(target.PhysicalId, () =>
+            {
+                cancellation.ThrowIfCancellationRequested();
+                lease = ownership.Acquire(target, principal, null, 15);
+            }, cancellation);
+            _maintenance ??= MaintainAsync();
+            using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellation, lease!.Cancellation.Token, _stop.Token);
+            var ct = linked.Token;
+            var point = await verify(target, ct);
+            ct.ThrowIfCancellationRequested();
+            if (point is null || !ownership.IsCurrent(lease) || !target.IsCurrent()) return false;
+            await InputAsync(id, principal, lease.Token, "tap", new AutomationInput
+            {
+                X = point.Value.X, Y = point.Value.Y, GeometryVersion = target.Device.Geometry.Version,
+            }, ct);
+            return true;
+        }
+        finally
+        {
+            if (lease is not null) await ReleaseLeaseAsync(lease);
+        }
+    }
+
     internal async Task<object> InputAsync(string id, string principal, string? session, string action,
         AutomationInput request, CancellationToken cancellation)
     {
