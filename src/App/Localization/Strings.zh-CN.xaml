@@ -2238,6 +2238,12 @@
     <sys:String x:Key="ScreenTextClipboardFailed">无法把所选文字写入剪贴板，请重试。</sys:String>
     <sys:String x:Key="ScreenTextSelectionFailed">无法识别画面文字。{0}</sys:String>
     <sys:String x:Key="ScreenTextReading">正在识别画面文字…</sys:String>
+    <sys:String x:Key="ScreenTextFind">搜索文字</sys:String>
+    <sys:String x:Key="ScreenTextFindHint">输入要搜索的文字</sys:String>
+    <sys:String x:Key="ScreenTextFindExact">完全匹配词组或整行</sys:String>
+    <sys:String x:Key="ScreenTextFindEmpty">未找到匹配文字。</sys:String>
+    <sys:String x:Key="ScreenTextFindCount">找到 {0} 项（最多显示 200 项）</sys:String>
+    <sys:String x:Key="ScreenTextFindResult">{0}. {1}</sys:String>
     <system:String x:Key="ProjectionAudioTitle">投屏声音输出</system:String>
     <system:String x:Key="ProjectionAudioWindows">Windows</system:String>
     <system:String x:Key="ProjectionAudioDevice">仅手机</system:String>

@@ -2238,6 +2238,12 @@
     <sys:String x:Key="ScreenTextClipboardFailed">無法將選取文字寫入剪貼簿，請重試。</sys:String>
     <sys:String x:Key="ScreenTextSelectionFailed">無法辨識畫面文字。{0}</sys:String>
     <sys:String x:Key="ScreenTextReading">正在辨識畫面文字…</sys:String>
+    <sys:String x:Key="ScreenTextFind">搜尋文字</sys:String>
+    <sys:String x:Key="ScreenTextFindHint">輸入要搜尋的文字</sys:String>
+    <sys:String x:Key="ScreenTextFindExact">完全符合詞組或整行</sys:String>
+    <sys:String x:Key="ScreenTextFindEmpty">找不到符合的文字。</sys:String>
+    <sys:String x:Key="ScreenTextFindCount">找到 {0} 筆（最多顯示 200 筆）</sys:String>
+    <sys:String x:Key="ScreenTextFindResult">{0}. {1}</sys:String>
     <system:String x:Key="ProjectionAudioTitle">投影聲音輸出</system:String>
     <system:String x:Key="ProjectionAudioWindows">Windows</system:String>
     <system:String x:Key="ProjectionAudioDevice">僅手機</system:String>

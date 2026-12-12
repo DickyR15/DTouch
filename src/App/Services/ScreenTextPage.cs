@@ -26,6 +26,44 @@ internal sealed class ScreenTextPage
         }
     }
 
+    internal sealed record SearchMatch(int Start, int End, string Context);
+
+    // Search only one OCR line at a time. Exact mode matches the entire line or
+    // one OCR word; partial mode also finds substrings and multi-word phrases.
+    internal IReadOnlyList<SearchMatch> Find(string query, bool exact, int limit = 200)
+    {
+        var matches = new List<SearchMatch>();
+        query = query.Trim();
+        if (query.Length == 0 || query.Contains('\r') || query.Contains('\n') || limit <= 0) return matches;
+        var lineStart = 0;
+        while (lineStart < Text.Length && matches.Count < limit)
+        {
+            var newline = Text.IndexOf('\n', lineStart);
+            var lineEnd = newline < 0 ? Text.Length : newline;
+            if (lineEnd > lineStart && Text[lineEnd - 1] == '\r') lineEnd--;
+            var line = Text[lineStart..lineEnd];
+            var boundaries = StringInfo.ParseCombiningCharacters(line).Append(line.Length).ToHashSet();
+            var offset = 0;
+            while (offset <= line.Length - query.Length && matches.Count < limit)
+            {
+                var found = line.IndexOf(query, offset, StringComparison.OrdinalIgnoreCase);
+                if (found < 0) break;
+                var start = lineStart + found;
+                var end = start + query.Length;
+                var wholeLine = line[..found].Trim().Length == 0 && line[(found + query.Length)..].Trim().Length == 0;
+                var wholeWord = Words.Any(word => word.Start == start && word.End == end);
+                if ((!exact || wholeLine || wholeWord) &&
+                    boundaries.Contains(found) && boundaries.Contains(found + query.Length) &&
+                    Highlights(start, end).Any())
+                    matches.Add(new SearchMatch(start, end, line));
+                offset = found + Math.Max(1, query.Length);
+            }
+            if (newline < 0) break;
+            lineStart = newline + 1;
+        }
+        return matches;
+    }
+
     internal string Text { get; }
     internal IReadOnlyList<Word> Words { get; }
 

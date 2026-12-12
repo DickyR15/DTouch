@@ -2238,6 +2238,12 @@ BluetoothとAssistiveTouchが必要です。
     <sys:String x:Key="ScreenTextClipboardFailed">選択した文字をコピーできませんでした。もう一度お試しください。</sys:String>
     <sys:String x:Key="ScreenTextSelectionFailed">画面の文字を認識できませんでした。{0}</sys:String>
     <sys:String x:Key="ScreenTextReading">画面の文字を認識中…</sys:String>
+    <sys:String x:Key="ScreenTextFind">文字を検索</sys:String>
+    <sys:String x:Key="ScreenTextFindHint">認識した文字を検索</sys:String>
+    <sys:String x:Key="ScreenTextFindExact">単語または行の完全一致</sys:String>
+    <sys:String x:Key="ScreenTextFindEmpty">一致する文字がありません。</sys:String>
+    <sys:String x:Key="ScreenTextFindCount">{0} 件（先頭 200 件を表示）</sys:String>
+    <sys:String x:Key="ScreenTextFindResult">{0}. {1}</sys:String>
     <system:String x:Key="ProjectionAudioTitle">ミラーリングの音声出力</system:String>
     <system:String x:Key="ProjectionAudioWindows">Windows</system:String>
     <system:String x:Key="ProjectionAudioDevice">iPhone のみ</system:String>
