@@ -149,6 +149,41 @@ internal static partial class Program
         foreach (var kind in new[] { 2, 3, 4 })
             check(DTouchSelectionReview.ClassifyBgra(PaddedControl(kind), 112, 104) == DTouchSelectionState.Unknown,
                 "Ambiguous padded solid circle, square or multiple marks must remain unknown");
+        // Antialiased neutral outlines: less than one percent of a padded
+        // crop may be dark. Keep solid, partial and noncircular marks unknown.
+        static byte[] ThinOutline(int kind, int diameter, int size)
+        {
+            var bytes = new byte[size * size * 4];
+            for (var y = 0; y < size; y++)
+            for (var x = 0; x < size; x++)
+            {
+                var dx = x + 0.5 - (size / 2d + 4);
+                var dy = y + 0.5 - (size / 2d - 6);
+                var radius = diameter / 2d;
+                var distance = kind == 1 ? Math.Max(Math.Abs(dx), Math.Abs(dy)) :
+                    Math.Sqrt(dx * dx + dy * dy);
+                var coverage = Math.Clamp(1 - Math.Abs(distance - radius), 0, 1);
+                if (kind == 2 && dx > 0 || kind == 3) coverage = 0;
+                if (kind == 4) coverage = distance <= radius ? 1 : 0;
+                if (kind == 5)
+                {
+                    var other = Math.Sqrt((x - 10) * (x - 10) + (y - 10) * (y - 10));
+                    coverage = Math.Max(coverage, Math.Clamp(1 - Math.Abs(other - 5), 0, 1));
+                }
+                var shade = (byte)(255 - (kind == 6 ? 15 : 115) * coverage);
+                var i = (y * size + x) * 4;
+                bytes[i] = bytes[i + 1] = bytes[i + 2] = shade;
+                bytes[i + 3] = 255;
+            }
+            return bytes;
+        }
+        check(DTouchSelectionReview.ClassifyBgra(ThinOutline(0, 48, 120), 120, 120) == DTouchSelectionState.Unselected &&
+            DTouchSelectionReview.ClassifyBgra(ThinOutline(0, 70, 120), 120, 120) == DTouchSelectionState.Unselected &&
+            DTouchSelectionReview.ClassifyBgra(ThinOutline(0, 18, 64), 64, 64) == DTouchSelectionState.Unselected,
+            "Antialiased thin gray rings must remain recognizable across scales");
+        foreach (var kind in new[] { 1, 2, 3, 4, 5, 6 })
+            check(DTouchSelectionReview.ClassifyBgra(ThinOutline(kind, 48, 120), 120, 120) == DTouchSelectionState.Unknown,
+                "Thin outline fallback must reject squares, partial rings, blank, solid, multiple and low-contrast marks");
         var source = System.Windows.Media.Imaging.BitmapSource.Create(100, 200, 96, 96,
             System.Windows.Media.PixelFormats.Bgra32, null, new byte[100 * 200 * 4], 400);
         source.Freeze();

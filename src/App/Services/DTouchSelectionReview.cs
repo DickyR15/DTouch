@@ -56,6 +56,10 @@ internal static class DTouchSelectionReview
         }
         var selected = Matches(orange, true);
         var unselected = Matches(gray, false);
+        // Keep the previously verified orange path and original ambiguity rule.
+        // Only try the thin neutral outline fallback when neither path matches.
+        if (!selected && !unselected && !orange.Any(value => value))
+            unselected = MatchesThinGrayOutline(pixels, width, height);
         return selected == unselected ? DTouchSelectionState.Unknown :
             selected ? DTouchSelectionState.Selected : DTouchSelectionState.Unselected;
 
@@ -128,5 +132,74 @@ internal static class DTouchSelectionReview
                 ? co >= 0.48 && cl is >= 0.025 and <= 0.45 && rc >= 0.40
                 : cl >= 0.85 && co <= 0.02 && rc >= 0.045;
         }
+    }
+
+    private static bool MatchesThinGrayOutline(byte[] pixels, int width, int height)
+    {
+        // Antialiased outlines can be much thinner than an annulus occupancy
+        // threshold permits. Measure angular support and radial concentration
+        // instead, with separate strong-contrast evidence and a white interior.
+        var mask = new bool[width * height];
+        var strong = new bool[mask.Length];
+        var white = new bool[mask.Length];
+        int left = width, top = height, right = 0, bottom = 0, count = 0;
+        for (var y = 0; y < height; y++)
+        for (var x = 0; x < width; x++)
+        {
+            var p = y * width + x;
+            var i = p * 4;
+            int b = pixels[i], g = pixels[i + 1], r = pixels[i + 2];
+            var min = Math.Min(r, Math.Min(g, b));
+            var max = Math.Max(r, Math.Max(g, b));
+            white[p] = min >= 235;
+            if (max - min > 24 || min < 50 || max > 244) continue;
+            mask[p] = true;
+            strong[p] = max <= 225;
+            count++;
+            left = Math.Min(left, x); top = Math.Min(top, y);
+            right = Math.Max(right, x + 1); bottom = Math.Max(bottom, y + 1);
+        }
+        var w = right - left;
+        var h = bottom - top;
+        if (count < 12 || w < 8 || h < 8 ||
+            (double)w / h is < 0.78 or > 1.28 ||
+            (double)w / width < 0.18 || (double)h / height < 0.18 ||
+            left < 1 || top < 1 || right >= width || bottom >= height)
+            return false;
+
+        var cx = (left + right) / 2d;
+        var cy = (top + bottom) / 2d;
+        int ringColor = 0, strongRing = 0, sectors = 0;
+        int core = 0, coreWhite = 0, near = 0, nearWhite = 0;
+        for (var y = 0; y < height; y++)
+        for (var x = 0; x < width; x++)
+        {
+            var dx = (x + 0.5 - cx) / (w / 2d);
+            var dy = (y + 0.5 - cy) / (h / 2d);
+            var d = dx * dx + dy * dy;
+            var p = y * width + x;
+            if (d < 0.65 * 0.65)
+            {
+                core++;
+                if (white[p]) coreWhite++;
+            }
+            if (d >= 0.76 * 0.76 && d <= 1.15 * 1.15 && mask[p])
+            {
+                ringColor++;
+                if (strong[p]) strongRing++;
+                var sector = (int)((Math.Atan2(dy, dx) + Math.PI) * 8 / Math.PI) % 16;
+                sectors |= 1 << sector;
+            }
+            if (d > 1.15 * 1.15 && d <= 1.50 * 1.50)
+            {
+                near++;
+                if (white[p]) nearWhite++;
+            }
+        }
+        return core > 0 && near > 0 && strongRing >= 4 &&
+            System.Numerics.BitOperations.PopCount((uint)sectors) >= 14 &&
+            (double)ringColor / count >= 0.90 &&
+            (double)coreWhite / core >= 0.95 &&
+            (double)nearWhite / near >= 0.80;
     }
 }
