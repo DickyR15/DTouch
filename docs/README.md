@@ -23,6 +23,8 @@
 
 ## 开发与维护
 
+- [DTouch 開發預覽說明（繁體中文）](DTouch-development.md)：衍生版本的開發進度、封裝與驗收限制。
+
 | 领域 | 文档 |
 |---|---|
 | 构建、测试、打包与贡献 | [开发指南](DEVELOPMENT.md) · [贡献规范](zh-CN/CONTRIBUTING.md) · [工作区空间维护](WORKSPACE_STORAGE.md) |
