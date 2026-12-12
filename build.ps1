@@ -721,6 +721,7 @@ try {
             'vcruntime140.dll',
             'vcruntime140_1.dll',
             'LICENSE',
+            'DTouch-LICENSE.txt',
             'THIRD_PARTY_NOTICES.md',
             'CHANGELOG.md', 'CHANGELOG.zh-TW.md',
             'DRIVER_DEPENDENCIES.md',
@@ -925,6 +926,7 @@ try {
             'vcruntime140.dll',
             'vcruntime140_1.dll',
             'LICENSE',
+            'DTouch-LICENSE.txt',
             'THIRD_PARTY_NOTICES.md',
             'CHANGELOG.md', 'CHANGELOG.zh-TW.md',
             'DRIVER_DEPENDENCIES.md'
@@ -1003,6 +1005,7 @@ try {
             'iPhoneMirror.exe', 'iPhoneMirror.dll', 'iPhoneMirror.deps.json',
             'iPhoneMirror.UsbConfigurationSwitch.exe',
             'iPhoneMirror.runtimeconfig.json', 'iPhoneMirror.Driver.exe',
+            'DTouch-LICENSE.txt',
             'hostfxr.dll',
             'hostpolicy.dll', 'coreclr.dll', 'PresentationFramework.dll',
             'Microsoft.AspNetCore.Server.Kestrel.Core.dll', 'Microsoft.AspNetCore.Http.dll',

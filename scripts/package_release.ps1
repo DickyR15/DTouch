@@ -141,6 +141,7 @@ $RequiredArtifacts = @(
     'vcruntime140.dll',
     'vcruntime140_1.dll',
     'LICENSE',
+    'DTouch-LICENSE.txt',
     'THIRD_PARTY_NOTICES.md',
     'CHANGELOG.md',
     'CHANGELOG.zh-TW.md',
@@ -659,6 +660,7 @@ try {
     $installerRequiredArtifacts = @(
         'iPhoneMirror.exe', 'iPhoneMirror.dll', 'iPhoneMirror.deps.json',
         'iPhoneMirror.runtimeconfig.json', 'iPhoneMirror.Driver.exe',
+        'DTouch-LICENSE.txt',
         'iPhoneMirror.UsbConfigurationSwitch.exe',
         'hostfxr.dll',
         'hostpolicy.dll', 'coreclr.dll', 'PresentationFramework.dll',
