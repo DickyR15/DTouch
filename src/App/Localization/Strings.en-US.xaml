@@ -853,11 +853,11 @@
     <system:String x:Key="UnknownError">Unknown error</system:String>
     <system:String x:Key="AboutTitle">About</system:String>
     <system:String x:Key="AboutOverviewTitle">App information</system:String>
-    <system:String x:Key="AboutProjectMeta">RayrenSX · GPL-3.0 open-source license</system:String>
+    <system:String x:Key="AboutProjectMeta">DickyR15 · DTouch development and maintenance</system:String>
     <system:String x:Key="AboutUpdateSaveHint">Changes are saved automatically.</system:String>
     <system:String x:Key="AboutToolTip">About and update settings</system:String>
-    <system:String x:Key="AboutSubtitle">App information, updates, diagnostics, and support</system:String>
-    <system:String x:Key="AboutDescription">Low-latency iPhone mirroring, recording, streaming, and virtual camera output.</system:String>
+    <system:String x:Key="AboutSubtitle">App information, updates, and diagnostics</system:String>
+    <system:String x:Key="AboutDescription">iPhone remote control and OCR-assisted workflows with low-latency mirroring, recording and streaming.</system:String>
     <system:String x:Key="SupportAuthor">Support the author</system:String>
     <system:String x:Key="DonationTitle">Support open-source iPhoneMirror</system:String>
     <system:String x:Key="DonationFreeBadge">Free &amp; open source · Optional support</system:String>
@@ -885,7 +885,7 @@
     <system:String x:Key="UpdateStatusReady">Check whether a new version is available.</system:String>
     <system:String x:Key="CheckForUpdates">Check for updates</system:String>
     <system:String x:Key="Changelog">Changelog</system:String>
-    <system:String x:Key="LicenseInformation">License information</system:String>
+    <system:String x:Key="LicenseInformation">Open-source license and copyright notices</system:String>
     <system:String x:Key="UpdateSettingsTitle">Update settings</system:String>
     <system:String x:Key="UpdateSettingsDescription">Control background checks, automatic downloads, mirror acceleration, and release channels.</system:String>
     <system:String x:Key="DiagnosticsTitle">Diagnostics</system:String>

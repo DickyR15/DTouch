@@ -7,7 +7,7 @@ $destination = Join-Path $root 'outputs/dtouch-preview'
 [xml]$project = Get-Content -LiteralPath (Join-Path $root 'src/App/iPhoneMirror.App.csproj') -Raw
 $version = [string]($project.Project.PropertyGroup.Version | Select-Object -First 1)
 if ($version -notmatch '^\d+\.\d+\.\d+-dev\.\d+$') { throw "Expected development version: $version" }
-$required = @('iPhoneMirror.exe','iPhoneMirror.Core.dll','iPhoneMirror.Driver.exe','Assets/iPhoneMirror.ico','LICENSE','THIRD_PARTY_NOTICES.md')
+$required = @('iPhoneMirror.exe','iPhoneMirror.Core.dll','iPhoneMirror.Driver.exe','Assets/iPhoneMirror.ico','LICENSE','THIRD_PARTY_NOTICES.md','DTouch-LICENSE.txt')
 foreach ($name in $required) {
     if (-not (Test-Path -LiteralPath (Join-Path $source $name) -PathType Leaf)) { throw "Missing native publish file: $name" }
 }

@@ -853,11 +853,11 @@
     <system:String x:Key="UnknownError">未知錯誤</system:String>
     <system:String x:Key="AboutTitle">關於</system:String>
     <system:String x:Key="AboutOverviewTitle">應用程式資訊</system:String>
-    <system:String x:Key="AboutProjectMeta">RayrenSX · GPL-3.0 開源授權</system:String>
+    <system:String x:Key="AboutProjectMeta">DickyR15 · DTouch 開發維護</system:String>
     <system:String x:Key="AboutUpdateSaveHint">變更後自動儲存。</system:String>
     <system:String x:Key="AboutToolTip">關於和更新設定</system:String>
-    <system:String x:Key="AboutSubtitle">應用程式資訊、更新、診斷與支持作者</system:String>
-    <system:String x:Key="AboutDescription">低延遲 iPhone 螢幕鏡像、錄製、直播串流與虛擬攝影機。</system:String>
+    <system:String x:Key="AboutSubtitle">應用程式資訊、更新與診斷</system:String>
+    <system:String x:Key="AboutDescription">iPhone 遠端控制與 OCR 智慧操作工具，支援低延遲投影、錄製及串流。</system:String>
     <system:String x:Key="SupportAuthor">支持作者</system:String>
     <system:String x:Key="DonationTitle">支持 iPhoneMirror 持續開源</system:String>
     <system:String x:Key="DonationFreeBadge">免費開源 · 自願支持</system:String>
@@ -885,7 +885,7 @@
     <system:String x:Key="UpdateStatusReady">檢查是否有可用的新版本。</system:String>
     <system:String x:Key="CheckForUpdates">檢查更新</system:String>
     <system:String x:Key="Changelog">更新記錄</system:String>
-    <system:String x:Key="LicenseInformation">授權資訊</system:String>
+    <system:String x:Key="LicenseInformation">開源授權與著作權聲明</system:String>
     <system:String x:Key="UpdateSettingsTitle">更新設定</system:String>
     <system:String x:Key="UpdateSettingsDescription">管理背景更新檢查、自動下載、鏡像加速及發行管道。</system:String>
     <system:String x:Key="DiagnosticsTitle">診斷</system:String>

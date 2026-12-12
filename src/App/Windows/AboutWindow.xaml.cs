@@ -18,7 +18,7 @@ namespace IPhoneMirror.App.Windows;
 
 public partial class AboutWindow : IPhoneMirror.UI.Controls.RoundedWindow, INotifyPropertyChanged
 {
-    private const string ProjectUrl = DonationAssets.OfficialProjectUrl;
+    private const string ProjectUrl = "https://github.com/DickyR15/DTouch";
     private readonly App _app;
     private readonly MainViewModel _mainViewModel;
     private readonly DispatcherTimer _logTimer;
@@ -487,18 +487,44 @@ public partial class AboutWindow : IPhoneMirror.UI.Controls.RoundedWindow, INoti
 
     private void OnChangelogClick(object sender, RoutedEventArgs e)
     {
-        var path = Path.Combine(AppContext.BaseDirectory, LocalizedReleaseNotes.ChangelogFileName);
-        Open(File.Exists(path) ? path :
-            LocalizationService.EffectiveCulture.Name == LocalizationService.TraditionalChineseTaiwan
-                ? "https://github.com/RayrenSX/iPhoneMirror/blob/main/CHANGELOG.zh-TW.md"
-                : "https://github.com/RayrenSX/iPhoneMirror/releases");
+        var path = Path.Combine(AppContext.BaseDirectory, "DTouch-development.md");
+        Open(File.Exists(path) ? path : ProjectUrl + "/commits");
     }
 
     private void OnLicenseClick(object sender, RoutedEventArgs e)
     {
-        var path = Path.Combine(AppContext.BaseDirectory, "LICENSE");
-        Open(File.Exists(path) ? path :
-            "https://github.com/RayrenSX/iPhoneMirror/blob/main/LICENSE");
+        // The legal notice remains available offline even in a single-file build.
+        using var stream = typeof(AboutWindow).Assembly.GetManifestResourceStream("DTouch.OpenSourceNotices");
+        if (stream is null)
+        {
+            var path = Path.Combine(AppContext.BaseDirectory, "DTouch-LICENSE.txt");
+            Open(File.Exists(path) ? path : Path.Combine(AppContext.BaseDirectory, "LICENSE"));
+            return;
+        }
+        using var reader = new StreamReader(stream);
+        var title = LocalizationService.Get("LicenseInformation");
+        var text = new TextBox
+        {
+            Text = reader.ReadToEnd(),
+            IsReadOnly = true,
+            TextWrapping = TextWrapping.Wrap,
+            VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+            HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
+            Margin = new Thickness(14),
+        };
+        System.Windows.Automation.AutomationProperties.SetName(text, title);
+        var window = new Window
+        {
+            Title = title, Owner = this, Content = text,
+            Width = 780, Height = 600, MinWidth = 340, MinHeight = 260,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            ShowInTaskbar = false,
+        };
+        window.SetResourceReference(BackgroundProperty, "PreviewPanelAltBrush");
+        window.SetResourceReference(ForegroundProperty, "TextBrush");
+        window.SetResourceReference(FontFamilyProperty, "AppFontFamily");
+        ThemeService.Attach(window);
+        window.ShowDialog();
     }
 
     private void OnCloseClick(object sender, RoutedEventArgs e) => Close();
