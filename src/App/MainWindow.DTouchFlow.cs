@@ -15,7 +15,7 @@ public partial class MainWindow
         if (_dtouchFlow is not null) { _dtouchFlow.Activate(); return; }
         if (_shutdownStarted) return;
         var source = _viewModel.SelectedDevice?.Udid;
-        var session = source is null ? null : _viewModel.GetDeviceSessionHandle(source);
+        ulong session = source is null ? 0UL : _viewModel.GetDeviceSessionHandle(source);
         bool Current() => !_shutdownStarted && !_mappingClosing && !_bossKeyHidden &&
             source is not null && !DeviceViewModel.IsMediaCastUdid(source) &&
             DeviceViewModel.UdidEquals(source, _viewModel.SelectedDevice?.Udid) &&
