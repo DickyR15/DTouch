@@ -22,6 +22,36 @@ internal static partial class Program
         Invalid("{\"Version\":1,\"Steps\":[{\"Kind\":\"Tap\",\"Text\":\"x\",\"Seconds\":1}]}");
         Invalid("{\"Version\":1,\"Steps\":[{\"Kind\":\"Wait\",\"Text\":\"\",\"Seconds\":0}]}");
         Invalid("{\"Version\":1,\"Steps\":[],\"Command\":\"run\"}");
+        var region = DTouchFlowRegion.FromPixels(new System.Windows.Point(80, 180), new System.Windows.Point(20, 100), 100, 200);
+        check(region.IsValid && region.ToPixels(200, 400) == new System.Windows.Rect(40, 200, 120, 160),
+            "Workflow region scales across resolutions and supports reverse drag");
+        var scoped = new DTouchFlowDocument(1, [new(DTouchFlowKind.WaitText, "Wi-Fi", 2, true, region)]);
+        check(DTouchFlow.Parse(DTouchFlow.Serialize(scoped)).Steps.SequenceEqual(scoped.Steps), "Workflow region JSON round trip");
+        var page = new ScreenTextPage(new[]
+        {
+            ("Wi-Fi", (IEnumerable<(string Text, System.Windows.Rect Bounds)>)new[] { ("Wi-Fi", new System.Windows.Rect(5, 5, 30, 10)) }),
+            ("Wi-Fi", (IEnumerable<(string Text, System.Windows.Rect Bounds)>)new[] { ("Wi-Fi", new System.Windows.Rect(25, 120, 30, 10)) }),
+        });
+        var pixels = region.ToPixels(100, 200);
+        check(page.Find("Wi-Fi", true, limit: 2).Count == 2 &&
+            page.Find("Wi-Fi", true, limit: 1, region: pixels).Single().Start > 0,
+            "Region filtering must run before result cap");
+        check(page.Find("Wi-Fi", true, region: new System.Windows.Rect(25, 120, 10, 10)).Count == 0,
+            "Region must reject partially contained matches");
+        check(page.TryLocateStableMatch("Wi-Fi", new System.Windows.Rect(25, 120, 30, 10), out var center, pixels) &&
+            center == new System.Windows.Point(40, 125), "Region-specific stable match failed");
+        try
+        {
+            DTouchFlow.Validate(new(1, [new(DTouchFlowKind.WaitText, "x", 2, false, new(0, 0, 1.1, 1))]));
+            throw new Exception("Invalid region accepted");
+        }
+        catch (InvalidDataException) { }
+        try
+        {
+            DTouchFlow.Validate(new(1, [new(DTouchFlowKind.Manual, "x", 2, false, region)]));
+            throw new Exception("Region accepted for non-OCR step");
+        }
+        catch (InvalidDataException) { }
         var source = System.Windows.Media.Imaging.BitmapSource.Create(100, 200, 96, 96,
             System.Windows.Media.PixelFormats.Bgra32, null, new byte[100 * 200 * 4], 400);
         source.Freeze();

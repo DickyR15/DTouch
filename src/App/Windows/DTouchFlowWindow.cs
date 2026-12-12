@@ -18,6 +18,11 @@ internal sealed class DTouchFlowWindow : Window
     private readonly TextBox _text = new() { MaxLength = 256 };
     private readonly TextBox _seconds = new() { Text = "10", MaxLength = 3 };
     private readonly CheckBox _exact = new();
+    private readonly StackPanel _regionEditor = new();
+    private readonly TextBlock _regionSummary = new() { TextWrapping = TextWrapping.Wrap };
+    private DTouchFlowRegion? _region;
+    private CancellationTokenSource? _regionRequest;
+    private readonly Func<CancellationToken, Task<BitmapSource>> _captureRegion;
     private readonly TextBlock _status = new() { TextWrapping = TextWrapping.Wrap };
     private readonly StackPanel _edit = new();
     private readonly ListBox _executionLog = new() { MaxHeight = 100, Visibility = Visibility.Collapsed };
@@ -41,11 +46,13 @@ internal sealed class DTouchFlowWindow : Window
 
     internal DTouchFlowWindow(Func<DTouchFlowStep, CancellationToken, Task<bool>> readText,
         Func<bool> current,
-        Func<DTouchFlowStep, Func<string, BitmapSource, CancellationToken, Task>, CancellationToken, Task> confirmText)
+        Func<DTouchFlowStep, Func<string, BitmapSource, CancellationToken, Task>, CancellationToken, Task> confirmText,
+        Func<CancellationToken, Task<BitmapSource>> captureRegion)
     {
         _readText = readText;
         _current = current;
         _confirmText = confirmText;
+        _captureRegion = captureRegion;
         Title = L("Title");
         Width = 660; Height = 640; MinWidth = 440; MinHeight = 480;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
@@ -66,6 +73,12 @@ internal sealed class DTouchFlowWindow : Window
         _edit.Children.Add(LabelFor("Text")); _edit.Children.Add(_text);
         _edit.Children.Add(LabelFor("Seconds")); _edit.Children.Add(_seconds);
         _edit.Children.Add(_exact);
+        var regionButtons = new WrapPanel();
+        regionButtons.Children.Add(ButtonFor("RegionSelect", () => _ = SelectRegionAsync()));
+        regionButtons.Children.Add(ButtonFor("RegionClear", () => { _region = null; UpdateFields(); }));
+        _regionEditor.Children.Add(regionButtons);
+        _regionEditor.Children.Add(_regionSummary);
+        _edit.Children.Add(_regionEditor);
         var changes = new WrapPanel();
         changes.Children.Add(ButtonFor("Add", () => EditStep(false)));
         changes.Children.Add(ButtonFor("Update", () => EditStep(true)));
@@ -114,7 +127,7 @@ internal sealed class DTouchFlowWindow : Window
         {
             if (_request is not null && !_current()) { _deviceLost = true; _request.Cancel(); }
         };
-        Closed += (_, _) => { _closed = true; _deviceTimer.Stop(); _request?.Cancel(); };
+        Closed += (_, _) => { _closed = true; _deviceTimer.Stop(); _request?.Cancel(); _regionRequest?.Cancel(); };
     }
 
     private static TextBlock LabelFor(string key) => new() { Text = L(key), Margin = new Thickness(0, 6, 0, 2) };
@@ -130,10 +143,40 @@ internal sealed class DTouchFlowWindow : Window
     {
         _text.IsEnabled = Kind != DTouchFlowKind.Wait;
         _exact.IsEnabled = Kind is DTouchFlowKind.WaitText or DTouchFlowKind.ConfirmText;
+        _regionEditor.Visibility = _exact.IsEnabled ? Visibility.Visible : Visibility.Collapsed;
+        _regionSummary.Text = _region is { } r ? F("RegionSummary", r.Left, r.Top, r.Right, r.Bottom) : L("RegionFull");
+    }
+    private async Task SelectRegionAsync()
+    {
+        if (_closed || _request is not null || _regionRequest is not null || !_current()) return;
+        using var request = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        _regionRequest = request;
+        UpdateControls();
+        try
+        {
+            var bitmap = await _captureRegion(request.Token);
+            if (_closed || request.IsCancellationRequested || !_current()) return;
+            var dialog = new DTouchFlowRegionWindow(bitmap, _region) { Owner = this };
+            if (dialog.ShowDialog() == true && !_closed && _current())
+            {
+                _region = dialog.Selection;
+                UpdateFields();
+            }
+        }
+        catch (Exception error) when (error is not OutOfMemoryException)
+        {
+            if (!_closed) _status.Text = L("RegionCaptureFailed");
+        }
+        finally
+        {
+            _regionRequest = null;
+            if (!_closed) UpdateControls();
+        }
     }
     private void Refresh(int index)
     {
-        _list.ItemsSource = _steps.Select((step, i) => F("Row", i + 1, KindName(step.Kind), step.Text, step.Seconds)).ToArray();
+        _list.ItemsSource = _steps.Select((step, i) => F("Row", i + 1, KindName(step.Kind), step.Text, step.Seconds) +
+            (step.Region is null ? "" : " · " + L("RegionLabel"))).ToArray();
         _list.SelectedIndex = index >= 0 && index < _steps.Count ? index : -1;
         UpdateControls();
     }
@@ -145,6 +188,7 @@ internal sealed class DTouchFlowWindow : Window
         _text.Text = step.Text;
         _seconds.Text = step.Seconds.ToString(CultureInfo.InvariantCulture);
         _exact.IsChecked = step.Exact;
+        _region = step.Region;
         UpdateFields();
     }
     private DTouchFlowDocument Snapshot() => new(1, _steps.ToArray());
@@ -155,7 +199,8 @@ internal sealed class DTouchFlowWindow : Window
         if (update && index < 0) return;
         if (!int.TryParse(_seconds.Text, NumberStyles.None, CultureInfo.InvariantCulture, out var seconds)) { _status.Text = L("Invalid"); return; }
         var step = new DTouchFlowStep(Kind, Kind == DTouchFlowKind.Wait ? "" : _text.Text.Trim(),
-            seconds, Kind is (DTouchFlowKind.WaitText or DTouchFlowKind.ConfirmText) && _exact.IsChecked == true);
+            seconds, Kind is (DTouchFlowKind.WaitText or DTouchFlowKind.ConfirmText) && _exact.IsChecked == true,
+            Kind is (DTouchFlowKind.WaitText or DTouchFlowKind.ConfirmText) ? _region : null);
         try
         {
             DTouchFlow.Validate(new(1, [step]));
@@ -206,9 +251,9 @@ internal sealed class DTouchFlowWindow : Window
     private void UpdateControls()
     {
         var running = _request is not null;
-        _edit.IsEnabled = !running; _list.IsEnabled = !running;
+        _edit.IsEnabled = !running && _regionRequest is null; _list.IsEnabled = !running && _regionRequest is null;
         _edit.Visibility = running ? Visibility.Collapsed : Visibility.Visible;
-        _run.IsEnabled = !running && _steps.Count > 0;
+        _run.IsEnabled = !running && _regionRequest is null && _steps.Count > 0;
         _stop.IsEnabled = running;
         _pause.IsEnabled = running && _pauseGate is null && _tapGate is null;
         _resume.IsEnabled = running && _pauseGate is not null;
@@ -239,7 +284,7 @@ internal sealed class DTouchFlowWindow : Window
     }
     private async Task RunAsync()
     {
-        if (_request is not null || _steps.Count == 0) return;
+        if (_request is not null || _regionRequest is not null || _steps.Count == 0) return;
         if (!_current()) { _status.Text = L("Device"); return; }
         _deviceLost = false;
         _executionLog.Items.Clear();

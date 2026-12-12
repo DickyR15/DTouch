@@ -1,11 +1,36 @@
 using System.IO;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Windows;
 
 namespace IPhoneMirror.App.Services;
 
 internal enum DTouchFlowKind { Wait, WaitText, Manual, ConfirmText }
-internal sealed record DTouchFlowStep(DTouchFlowKind Kind, string Text, int Seconds, bool Exact = false);
+internal sealed record DTouchFlowRegion(double Left, double Top, double Right, double Bottom)
+{
+    internal bool IsValid => double.IsFinite(Left) && double.IsFinite(Top) &&
+        double.IsFinite(Right) && double.IsFinite(Bottom) &&
+        Left >= 0 && Top >= 0 && Right <= 1 && Bottom <= 1 &&
+        Right - Left >= 0.01 && Bottom - Top >= 0.01;
+
+    internal Rect ToPixels(int width, int height)
+    {
+        if (!IsValid || width <= 0 || height <= 0) throw new ArgumentException("Invalid OCR region.");
+        return new Rect(new Point(Left * width, Top * height), new Point(Right * width, Bottom * height));
+    }
+
+    internal static DTouchFlowRegion FromPixels(Point first, Point last, double width, double height)
+    {
+        if (width <= 0 || height <= 0 || !double.IsFinite(width) || !double.IsFinite(height))
+            throw new ArgumentException("Invalid preview dimensions.");
+        double X(double x) => Math.Clamp(x / width, 0, 1);
+        double Y(double y) => Math.Clamp(y / height, 0, 1);
+        return new(Math.Min(X(first.X), X(last.X)), Math.Min(Y(first.Y), Y(last.Y)),
+            Math.Max(X(first.X), X(last.X)), Math.Max(Y(first.Y), Y(last.Y)));
+    }
+}
+internal sealed record DTouchFlowStep(DTouchFlowKind Kind, string Text, int Seconds, bool Exact = false,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] DTouchFlowRegion? Region = null);
 internal sealed record DTouchFlowDocument(int Version, DTouchFlowStep[] Steps);
 
 internal static class DTouchFlow
@@ -28,6 +53,8 @@ internal static class DTouchFlow
             if (step is null || !Enum.IsDefined(step.Kind) || step.Text is null ||
                 step.Text.Length > 256 || step.Seconds is < 1 or > 120 ||
                 (step.Kind != DTouchFlowKind.Wait && string.IsNullOrWhiteSpace(step.Text)) ||
+                (step.Region is not null && (!step.Region.IsValid ||
+                    step.Kind is not (DTouchFlowKind.WaitText or DTouchFlowKind.ConfirmText))) ||
                 (step.Kind is (DTouchFlowKind.WaitText or DTouchFlowKind.ConfirmText) && (step.Text.Contains('\r') || step.Text.Contains('\n'))))
                 throw new InvalidDataException("DTouchFlowInvalid");
     }

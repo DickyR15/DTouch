@@ -30,7 +30,7 @@ internal sealed class ScreenTextPage
 
     // Search only one OCR line at a time. Exact mode matches the entire line or
     // one OCR word; partial mode also finds substrings and multi-word phrases.
-    internal IReadOnlyList<SearchMatch> Find(string query, bool exact, int limit = 200)
+    internal IReadOnlyList<SearchMatch> Find(string query, bool exact, int limit = 200, Rect? region = null)
     {
         var matches = new List<SearchMatch>();
         query = query.Trim();
@@ -55,7 +55,14 @@ internal sealed class ScreenTextPage
                 if ((!exact || wholeLine || wholeWord) &&
                     boundaries.Contains(found) && boundaries.Contains(found + query.Length) &&
                     Highlights(start, end).Any())
-                    matches.Add(new SearchMatch(start, end, line));
+                {
+                    var candidate = new SearchMatch(start, end, line);
+                    var bounds = MatchBounds(candidate);
+                    // Filter before applying the result cap. A partially visible
+                    // word is not considered inside the selected rectangle.
+                    if (!bounds.IsEmpty && (region is null || region.Value.Contains(bounds)))
+                        matches.Add(candidate);
+                }
                 offset = found + Math.Max(1, query.Length);
             }
             if (newline < 0) break;
@@ -72,11 +79,11 @@ internal sealed class ScreenTextPage
     }
 
     // A repeated, moved or unlocatable label is not a valid touch target.
-    internal bool TryLocateStableMatch(string text, Rect original, out Point center)
+    internal bool TryLocateStableMatch(string text, Rect original, out Point center, Rect? region = null)
     {
         center = default;
         if (original.IsEmpty) return false;
-        var matches = Find(text, exact: false, limit: 2);
+        var matches = Find(text, exact: false, limit: 2, region: region);
         if (matches.Count != 1) return false;
         var fresh = MatchBounds(matches[0]);
         const double tolerance = 12;

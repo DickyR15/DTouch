@@ -2290,6 +2290,15 @@
     <sys:String x:Key="DTouchFlowLogStart">步驟 {0} 開始：{1}</sys:String>
     <sys:String x:Key="DTouchFlowLogDone">步驟 {0} 完成（{1}）</sys:String>
     <sys:String x:Key="DTouchFlowPreviewHint">框線與十字標示本次確認的文字位置，並非即時畫面。</sys:String>
+    <sys:String x:Key="DTouchFlowRegionSelect">框選辨識區域</sys:String>
+    <sys:String x:Key="DTouchFlowRegionClear">清除區域</sys:String>
+    <sys:String x:Key="DTouchFlowRegionFull">辨識範圍：全畫面</sys:String>
+    <sys:String x:Key="DTouchFlowRegionSummary">辨識範圍：{0:P0}, {1:P0} 至 {2:P0}, {3:P0}</sys:String>
+    <sys:String x:Key="DTouchFlowRegionHint">在手機畫面快照上拖曳框選範圍，再按套用。這不會操作手機。</sys:String>
+    <sys:String x:Key="DTouchFlowRegionApply">套用區域</sys:String>
+    <sys:String x:Key="DTouchFlowRegionCancel">取消</sys:String>
+    <sys:String x:Key="DTouchFlowRegionCaptureFailed">無法取得區域設定畫面，請確認裝置連線。</sys:String>
+    <sys:String x:Key="DTouchFlowRegionLabel">區域</sys:String>
     <system:String x:Key="ProjectionAudioTitle">投影聲音輸出</system:String>
     <system:String x:Key="ProjectionAudioWindows">Windows</system:String>
     <system:String x:Key="ProjectionAudioDevice">僅手機</system:String>

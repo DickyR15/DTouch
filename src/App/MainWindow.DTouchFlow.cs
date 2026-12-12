@@ -1,4 +1,5 @@
 using System.Windows;
+using System.Windows.Media.Imaging;
 using IPhoneMirror.App.Localization;
 using IPhoneMirror.App.Models;
 using IPhoneMirror.App.Services;
@@ -21,20 +22,37 @@ public partial class MainWindow
             source is not null && !DeviceViewModel.IsMediaCastUdid(source) &&
             DeviceViewModel.UdidEquals(source, _viewModel.SelectedDevice?.Udid) &&
             _viewModel.CanCopyDeviceScreenText(source, session);
+        async Task<BitmapSource> CaptureRegion(CancellationToken cancellation)
+        {
+            if (!Current() || source is null)
+                throw new InvalidOperationException(LocalizationService.Get("DTouchFlowDevice"));
+            var capture = _viewModel.CreateDeviceScreenshotCapture(source);
+            var bitmap = await Task.Run(() =>
+            {
+                cancellation.ThrowIfCancellationRequested();
+                var frame = capture() ?? throw new InvalidOperationException(LocalizationService.Get("ScreenshotNoFrame"));
+                return ScreenshotService.CreateBitmap(frame);
+            }, cancellation);
+            cancellation.ThrowIfCancellationRequested();
+            if (!Current()) throw new InvalidOperationException(LocalizationService.Get("DTouchFlowDevice"));
+            return bitmap;
+        }
+
         async Task<bool> ReadText(DTouchFlowStep step, CancellationToken cancellation)
         {
             if (!Current() || source is null)
                 throw new InvalidOperationException(LocalizationService.Get("DTouchFlowDevice"));
             var capture = _viewModel.CreateDeviceScreenshotCapture(source);
-            var page = await Task.Run(async () =>
+            var (page, region) = await Task.Run(async () =>
             {
                 cancellation.ThrowIfCancellationRequested();
                 var frame = capture() ?? throw new InvalidOperationException(LocalizationService.Get("ScreenshotNoFrame"));
-                return await ScreenTextRecognition.ReadPageAsync(frame, cancellation);
+                var recognized = await ScreenTextRecognition.ReadPageAsync(frame, cancellation);
+                return (recognized, step.Region?.ToPixels(checked((int)frame.Width), checked((int)frame.Height)));
             }, cancellation);
             cancellation.ThrowIfCancellationRequested();
             if (!Current()) throw new InvalidOperationException(LocalizationService.Get("DTouchFlowDevice"));
-            return page.Find(step.Text, step.Exact, limit: 1).Count != 0;
+            return page.Find(step.Text, step.Exact, limit: 1, region: region).Count != 0;
         }
         async Task ConfirmText(DTouchFlowStep step,
             Func<string, System.Windows.Media.Imaging.BitmapSource, CancellationToken, Task> confirm,
@@ -56,7 +74,8 @@ public partial class MainWindow
                 var frame = await target.Capture(token);
                 if (frame is null) throw new InvalidOperationException(LocalizationService.Get("ScreenshotNoFrame"));
                 var page = await Task.Run(() => ScreenTextRecognition.ReadPageAsync(frame, token), token);
-                var matches = page.Find(step.Text, step.Exact, limit: 2);
+                var region = step.Region?.ToPixels(checked((int)frame.Width), checked((int)frame.Height));
+                var matches = page.Find(step.Text, step.Exact, limit: 2, region: region);
                 if (matches.Count == 0) { await Task.Delay(1000, token); continue; }
                 if (matches.Count != 1)
                     throw new InvalidOperationException(LocalizationService.Get("DTouchFlowTapBlocked"));
@@ -78,10 +97,10 @@ public partial class MainWindow
                     var fresh = await freshTarget.Capture(ct);
                     if (fresh is null || fresh.Width != frame.Width || fresh.Height != frame.Height) return null;
                     var freshPage = await Task.Run(() => ScreenTextRecognition.ReadPageAsync(fresh, ct), ct);
-                    var candidates = freshPage.Find(step.Text, step.Exact, limit: 2);
+                    var candidates = freshPage.Find(step.Text, step.Exact, limit: 2, region: region);
                     if (candidates.Count != 1 ||
                         !string.Equals(candidates[0].Context, match.Context, StringComparison.OrdinalIgnoreCase) ||
-                        !freshPage.TryLocateStableMatch(selected, bounds, out var point)) return null;
+                        !freshPage.TryLocateStableMatch(selected, bounds, out var point, region: region)) return null;
                     var latest = await freshTarget.Capture(ct);
                     ct.ThrowIfCancellationRequested();
                     if (!Current() || !MainPreviewHost.IsVisible || latest is null || !SameOcrFrame(fresh, latest) ||
@@ -92,7 +111,7 @@ public partial class MainWindow
                 return; // Never retry a confirmed input.
             }
         }
-        var window = new DTouchFlowWindow(ReadText, Current, ConfirmText) { Owner = this };
+        var window = new DTouchFlowWindow(ReadText, Current, ConfirmText, CaptureRegion) { Owner = this };
         _dtouchFlow = window;
         window.Closed += (_, _) => { if (ReferenceEquals(_dtouchFlow, window)) _dtouchFlow = null; };
         window.Show();
