@@ -15,7 +15,7 @@ internal static class StartupDiagnostics
 
     internal static string LogPath { get; } = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        "iPhoneMirror", "Logs", "startup.log");
+        "DickyR15", "DTouch", "Logs", "startup.log");
 
     internal static void Initialize()
     {

@@ -14,7 +14,7 @@ internal sealed class CompactLaunchChannel : IDisposable
         get
         {
             using var process = Process.GetCurrentProcess();
-            return $"iPhoneMirror.CompactLaunch.{process.SessionId}";
+            return $"DTouch.CompactLaunch.{process.SessionId}";
         }
     }
     private readonly CancellationTokenSource _cancellation = new();

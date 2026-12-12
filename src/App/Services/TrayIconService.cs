@@ -19,7 +19,7 @@ internal sealed class TrayIconService : IDisposable
     private NativeRect _panelWorkArea;
     private bool _disposed;
 
-    internal TrayIconService(Action open, string tooltip = "iPhoneMirror")
+    internal TrayIconService(Action open, string tooltip = "DTouch")
     {
         _open = open;
         _source = new HwndSource(new HwndSourceParameters("iPhoneMirror.Tray")

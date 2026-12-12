@@ -38,19 +38,13 @@ internal static class DiagnosticLogger
     };
     private static readonly Dictionary<string, int> TemporaryLogFamilies = new(StringComparer.OrdinalIgnoreCase)
     {
-        ["iPhoneMirror-capture.log"] = 1,
-        ["iPhoneMirror-fallback.log"] = 1,
-    };
-    private static readonly Dictionary<string, int> DriverLogFamilies = new(StringComparer.OrdinalIgnoreCase)
-    {
-        ["driver-ui.log"] = 3,
-        ["apple-support-install.log"] = 0,
-        ["bonjour-install.log"] = 0,
+        ["DTouch-capture.log"] = 1,
+        ["DTouch-fallback.log"] = 1,
     };
 
     internal static string DefaultDirectoryPath { get; } = System.IO.Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        "iPhoneMirror", "Logs");
+        "DickyR15", "DTouch", "Logs");
     internal static string DirectoryPath { get; } = ResolveDirectoryPath();
     internal static string Path { get; } = System.IO.Path.Combine(
         DirectoryPath, "application.log");
@@ -61,9 +55,9 @@ internal static class DiagnosticLogger
     internal static string ReverseControlLogPath { get; } = System.IO.Path.Combine(
         DirectoryPath, "reverse-control.log");
     internal static string FallbackPath { get; } = System.IO.Path.Combine(
-        System.IO.Path.GetTempPath(), "iPhoneMirror-fallback.log");
+        System.IO.Path.GetTempPath(), "DTouch-fallback.log");
     private static string NativeFallbackPath { get; } = System.IO.Path.Combine(
-        System.IO.Path.GetTempPath(), "iPhoneMirror-capture.log");
+        System.IO.Path.GetTempPath(), "DTouch-capture.log");
 
     internal static void Initialize()
     {
@@ -156,16 +150,7 @@ internal static class DiagnosticLogger
                 includeActiveLogs);
             if (!string.Equals(DirectoryPath, DefaultDirectoryPath, StringComparison.OrdinalIgnoreCase))
                 result = Add(result, CleanupDirectory(DefaultDirectoryPath, now, includeActiveLogs));
-            var driverDirectory = System.IO.Path.Combine(
-                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                "iPhoneMirror.Driver", "Logs");
-            result = Add(result, CleanupFiles(driverDirectory, now,
-                includeActiveLogs, DriverLogFamilies));
-            var driverPackagesDirectory = System.IO.Path.Combine(
-                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                "iPhoneMirror.Driver", "Packages");
-            result = Add(result, CleanupFiles(driverPackagesDirectory, now,
-                includeActiveLogs, DriverLogFamilies));
+            // The driver manager is still shared with upstream; do not remove its logs or packages.
             result = Add(result, CleanupFiles(System.IO.Path.GetTempPath(), now,
                 includeActiveLogs, TemporaryLogFamilies));
             if (includeActiveLogs) _sessionStarted = false;
