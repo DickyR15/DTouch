@@ -2312,6 +2312,12 @@
     <sys:String x:Key="DTouchFlowStateUnselected">未选中（推测）</sys:String>
     <sys:String x:Key="DTouchFlowStateUnknown">无法判断</sys:String>
     <sys:String x:Key="DTouchFlowStateDisclaimer">仅适用橙红底白勾或灰框白底的样式，请对照原画面。</sys:String>
+    <sys:String x:Key="DTouchFlowStructuredTitle">优惠券信息（OCR 推测）</sys:String>
+    <sys:String x:Key="DTouchFlowStructuredRow">折扣：{0}｜最高抵扣：{1}｜最低消费：{2}</sys:String>
+    <sys:String x:Key="DTouchFlowStructuredUnknown">无法确认</sys:String>
+    <sys:String x:Key="DTouchFlowStructuredTotal">总付款金额（OCR 推测）：{0}</sys:String>
+    <sys:String x:Key="DTouchFlowStructuredRaw">原始金额文字</sys:String>
+    <sys:String x:Key="DTouchFlowStructuredEmpty">未识别到完整优惠券标题。</sys:String>
     <system:String x:Key="ProjectionAudioTitle">投屏声音输出</system:String>
     <system:String x:Key="ProjectionAudioWindows">Windows</system:String>
     <system:String x:Key="ProjectionAudioDevice">仅手机</system:String>

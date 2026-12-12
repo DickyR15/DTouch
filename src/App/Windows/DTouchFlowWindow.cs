@@ -24,7 +24,7 @@ internal sealed class DTouchFlowWindow : Window
     private DTouchFlowRegion? _region;
     private CancellationTokenSource? _regionRequest;
     private readonly Func<CancellationToken, Task<BitmapSource>> _captureRegion;
-    private readonly Func<CancellationToken, Task<string[]>> _reviewAmounts;
+    private readonly Func<CancellationToken, Task<DTouchAmountSnapshot>> _reviewAmounts;
     private readonly TextBlock _status = new() { TextWrapping = TextWrapping.Wrap };
     private readonly StackPanel _edit = new();
     private readonly ListBox _executionLog = new() { MaxHeight = 100, Visibility = Visibility.Collapsed };
@@ -50,7 +50,7 @@ internal sealed class DTouchFlowWindow : Window
         Func<bool> current,
         Func<DTouchFlowStep, Func<string, BitmapSource, CancellationToken, Task>, CancellationToken, Task> confirmText,
         Func<CancellationToken, Task<BitmapSource>> captureRegion,
-        Func<CancellationToken, Task<string[]>> reviewAmounts)
+        Func<CancellationToken, Task<DTouchAmountSnapshot>> reviewAmounts)
     {
         _readText = readText;
         _current = current;
@@ -161,11 +161,18 @@ internal sealed class DTouchFlowWindow : Window
         _regionRequest = request; UpdateControls();
         try
         {
-            var lines = await _reviewAmounts(request.Token);
+            var review = await _reviewAmounts(request.Token);
             if (_closed || request.IsCancellationRequested || !_current()) return;
+            var rows = review.Coupons.Select((row, index) => (index + 1).ToString(CultureInfo.InvariantCulture) + ". " +
+                F("StructuredRow", row.Discount, row.Maximum, row.Minimum ?? L("StructuredUnknown")));
+            var summary = L("ReviewHint") + "\n\n" + L("StructuredTitle") + "\n" +
+                (review.Coupons.Count == 0 ? L("StructuredEmpty") : string.Join("\n", rows)) + "\n\n" +
+                F("StructuredTotal", review.Total ?? L("StructuredUnknown")) + "\n\n" +
+                L("StructuredRaw") + "\n" +
+                (review.RawLines.Length == 0 ? L("ReviewEmpty") : string.Join("\n", review.RawLines));
             var box = new TextBox
             {
-                Text = L("ReviewHint") + "\n\n" + (lines.Length == 0 ? L("ReviewEmpty") : string.Join("\n", lines)),
+                Text = summary,
                 IsReadOnly = true, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(12),
                 VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
             };
