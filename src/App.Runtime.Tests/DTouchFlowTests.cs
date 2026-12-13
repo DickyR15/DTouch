@@ -87,6 +87,26 @@ internal static partial class Program
             "Fullwidth amount review failed");
         check(DTouchAmountReview.Structure("總付款金額 $3,64\n低消 $2,000").Total is null,
             "Malformed amount must not be accepted");
+        // Manually transcribed from the Windows OCR review screenshot.
+        // Do not treat a bare negative discount or orphan minimum as a total.
+        var spaced = DTouchAmountReview.Structure("9 · 4 折 最 高 折 抵 $ 1, 500\n低 消 $ 2, 000\n9 · 5 折 最 高 折 抵 $ 1, 500\n低 消 $ 2, 000\n商 城 95 折 券\n低 消 $ 0\n低 消 $ 0\n9 · 5 折 最 高 折 抵 $ 60\n低 消 $ 999\n- $ 252");
+        check(spaced.Coupons.SequenceEqual(new[]
+        {
+            new DTouchCouponText("9.4 折", "$1,500", "$2,000"),
+            new DTouchCouponText("9.5 折", "$1,500", "$2,000"),
+            new DTouchCouponText("9.5 折", "$60", "$999")
+        }) && spaced.Total is null && spaced.RawLines.Contains("- $ 252"),
+            "Spaced Windows OCR transcript must retain only explicit complete cash headings");
+        check(DTouchAmountReview.Structure("總 付 款 金 額：$ 3, 645").Total == "$3,645",
+            "Spaced explicit payment label must parse");
+        check(DTouchAmountReview.Structure("總 付 款 金 額 $ 3, 645\n總付款金額 $3,64").Total is null &&
+            DTouchAmountReview.Structure("總付款金額 $ 3 645").Total is null &&
+            DTouchAmountReview.Structure("9 4 折 最 高 折 抵 $1,500").Coupons.Count == 0,
+            "Malformed totals and missing numeric punctuation must not be inferred");
+        var points = DTouchAmountReview.Structure("5% 蝦 幣 回 饋 最 高 回 饋\n4,000 蝦 幣\n低 消 $ 0");
+        check(points.Coupons.Count == 0 && points.Total is null &&
+            points.RawLines.Contains("4,000 蝦 幣"),
+            "Points text is retained for manual review, never treated as cash");
         // Synthetic BGRA controls: selected, empty gray ring, and ambiguous colors.
         static byte[] ControlPixels(int kind)
         {
