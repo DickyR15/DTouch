@@ -12,6 +12,38 @@ public partial class MainWindow
 {
     private DTouchFlowWindow? _dtouchFlow;
 
+    private bool _dtouchQuickGestureRunning;
+    private async void OnDTouchQuickGestureClick(object sender, RoutedEventArgs e)
+    {
+        if (_dtouchQuickGestureRunning || _shutdownStarted || _mappingClosing || _bossKeyHidden ||
+            sender is not System.Windows.Controls.Button { Tag: string action }) return;
+        _dtouchQuickGestureRunning = true;
+        try
+        {
+            if (action is "SwipeUp" or "SwipeDown")
+            {
+                var source = _viewModel.SelectedDevice?.Udid;
+                if (source is null || !_viewModel.IsUsbControlTarget(source) || !MainPreviewHost.IsVisible ||
+                    !CanForwardControlPointer(source, GetControlKeyboardWindow(source))) return;
+                var guard = CapturePointerSendGuard(GetControlKeyboardWindow(source));
+                bool Current() => guard() && !_shutdownStarted && !_mappingClosing && !_bossKeyHidden &&
+                    MainPreviewHost.IsVisible && DeviceViewModel.UdidEquals(source, _viewModel.SelectedDevice?.Udid);
+                EnsureAutomationHost();
+                using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+                await _automationService!.SwipeFromLocalAsync(AutomationDeviceId.Encode(source),
+                    action == "SwipeUp", Current, timeout.Token);
+            }
+            else if (Enum.TryParse<BluetoothShortcutAction>(action, out var shortcut))
+                await SendConfiguredSystemShortcutAsync(shortcut);
+        }
+        catch (Exception error) when (error is not OutOfMemoryException)
+        {
+            DiagnosticLogger.Warning("workflow", "quick_gesture_failed", ("type", error.GetType().Name));
+        }
+        finally { _dtouchQuickGestureRunning = false; }
+    }
+
+
     private void OnDTouchWorkflowClick(object sender, RoutedEventArgs e)
     {
         if (_dtouchFlow is not null) { _dtouchFlow.Activate(); return; }

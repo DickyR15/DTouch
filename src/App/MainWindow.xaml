@@ -1373,6 +1373,26 @@
                                     <TextBlock Text="{DynamicResource DTouchFlowTitle}" Grid.Column="1" Margin="10,0,0,0" TextWrapping="Wrap"/>
                                 </Grid>
                             </Button>
+                            <UniformGrid Columns="2" Margin="0,4,0,4">
+                                <Button Content="{DynamicResource ShortcutSettingsHome}" Tag="Home" Click="OnDTouchQuickGestureClick"
+                                        IsEnabled="{Binding HasMirroringVideo}" Margin="2" Padding="4,6" Focusable="False"
+                                        AutomationProperties.AutomationId="DTouchQuickHome"/>
+                                <Button Content="{DynamicResource ShortcutSettingsAppSwitcher}" Tag="AppSwitcher" Click="OnDTouchQuickGestureClick"
+                                        IsEnabled="{Binding HasMirroringVideo}" Margin="2" Padding="4,6" Focusable="False"
+                                        AutomationProperties.AutomationId="DTouchQuickAppSwitcher"/>
+                                <Button Content="{DynamicResource ShortcutSettingsControlCenter}" Tag="ControlCenter" Click="OnDTouchQuickGestureClick"
+                                        IsEnabled="{Binding HasMirroringVideo}" Margin="2" Padding="4,6" Focusable="False"
+                                        AutomationProperties.AutomationId="DTouchQuickControlCenter"/>
+                                <Button Content="{DynamicResource ShortcutSettingsNotificationCenter}" Tag="NotificationCenter" Click="OnDTouchQuickGestureClick"
+                                        IsEnabled="{Binding HasMirroringVideo}" Margin="2" Padding="4,6" Focusable="False"
+                                        AutomationProperties.AutomationId="DTouchQuickNotificationCenter"/>
+                                <Button Content="{DynamicResource MappingActionSwipeUp}" Tag="SwipeUp" Click="OnDTouchQuickGestureClick"
+                                        IsEnabled="{Binding HasMirroringVideo}" Margin="2" Padding="4,6" Focusable="False"
+                                        AutomationProperties.AutomationId="DTouchQuickSwipeUp"/>
+                                <Button Content="{DynamicResource MappingActionSwipeDown}" Tag="SwipeDown" Click="OnDTouchQuickGestureClick"
+                                        IsEnabled="{Binding HasMirroringVideo}" Margin="2" Padding="4,6" Focusable="False"
+                                        AutomationProperties.AutomationId="DTouchQuickSwipeDown"/>
+                            </UniformGrid>
                             <Button x:Name="SidebarQuickRefreshButton" Click="OnRefreshPreviewClick"
                                     IsEnabled="{Binding CanUseVisualPreviewTools}" Style="{StaticResource MirroringActionButton}"
                                     AutomationProperties.AutomationId="SidebarQuickRefreshButton">
