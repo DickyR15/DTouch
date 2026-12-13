@@ -2320,6 +2320,17 @@ BluetoothとAssistiveTouchが必要です。
     <sys:String x:Key="DTouchFlowStructuredEmpty">完全なクーポン見出しを認識できません。</sys:String>
     <sys:String x:Key="DTouchFlowPreferredTime">実行時刻（PC の現地時刻、yyyy-MM-dd HH:mm:ss）</sys:String>
     <sys:String x:Key="DTouchFlowPreferredArm">おすすめクーポンを予約適用</sys:String>
+    <sys:String x:Key="DTouchFlowRepeatTitle">連続タップテスト</sys:String>
+    <sys:String x:Key="DTouchFlowRepeatHint">ローカル UI テスト専用。画像上の領域の中心をタップします。画面変更や切断時に停止します。Esc で中止できます。</sys:String>
+    <sys:String x:Key="DTouchFlowRepeatPick">対象を選択</sys:String>
+    <sys:String x:Key="DTouchFlowRepeatNoTarget">対象未選択</sys:String>
+    <sys:String x:Key="DTouchFlowRepeatTarget">対象: X {0}, Y {1}</sys:String>
+    <sys:String x:Key="DTouchFlowRepeatCount">回数 (1–10)</sys:String>
+    <sys:String x:Key="DTouchFlowRepeatInterval">間隔 (1000–10000 ms)</sys:String>
+    <sys:String x:Key="DTouchFlowRepeatStart">テスト開始</sys:String>
+    <sys:String x:Key="DTouchFlowRepeatInvalid">回数は1–10、間隔は1000–10000 msに設定してください。</sys:String>
+    <sys:String x:Key="DTouchFlowRepeatProgress">送信済み: {0}/{1}</sys:String>
+    <sys:String x:Key="DTouchFlowRepeatBlocked">画面変更、操作不可、または取得失敗のため停止しました。再選択してください。</sys:String>
     <sys:String x:Key="DTouchFlowPreferredInvalidTime">24 時間以内の未来の日時を入力してください。</sys:String>
     <sys:String x:Key="DTouchFlowPreferredConsent">{0} に一度だけクーポン画面を開き、おすすめクーポンを適用して確認します。注文や支払いは行いません。決済画面と接続を維持してください。開始しますか？</sys:String>
     <sys:String x:Key="DTouchFlowPreferredWaiting">指定時刻まで待機中：{0}</sys:String>

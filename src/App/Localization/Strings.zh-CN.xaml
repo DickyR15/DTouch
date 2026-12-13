@@ -2320,6 +2320,17 @@
     <sys:String x:Key="DTouchFlowStructuredEmpty">未识别到完整优惠券标题。</sys:String>
     <sys:String x:Key="DTouchFlowPreferredTime">执行时间（电脑本地时间，yyyy-MM-dd HH:mm:ss）</sys:String>
     <sys:String x:Key="DTouchFlowPreferredArm">定时应用最佳首选</sys:String>
+    <sys:String x:Key="DTouchFlowRepeatTitle">连点测试</sys:String>
+    <sys:String x:Key="DTouchFlowRepeatHint">仅用于本地界面测试。在截图中选择区域，将点击其中心。画面变化或设备断开时停止，按 Esc 取消。</sys:String>
+    <sys:String x:Key="DTouchFlowRepeatPick">选择测试位置</sys:String>
+    <sys:String x:Key="DTouchFlowRepeatNoTarget">尚未选择位置</sys:String>
+    <sys:String x:Key="DTouchFlowRepeatTarget">位置：X {0}, Y {1}</sys:String>
+    <sys:String x:Key="DTouchFlowRepeatCount">点击次数（1–10）</sys:String>
+    <sys:String x:Key="DTouchFlowRepeatInterval">间隔（1000–10000 毫秒）</sys:String>
+    <sys:String x:Key="DTouchFlowRepeatStart">开始连点测试</sys:String>
+    <sys:String x:Key="DTouchFlowRepeatInvalid">请输入 1–10 次及 1000–10000 毫秒间隔。</sys:String>
+    <sys:String x:Key="DTouchFlowRepeatProgress">已发送：{0}/{1}</sys:String>
+    <sys:String x:Key="DTouchFlowRepeatBlocked">已停止：画面变化、控制不可用或截图失败，请重新选择位置。</sys:String>
     <sys:String x:Key="DTouchFlowPreferredInvalidTime">请输入未来 24 小时内的有效日期与时间。</sys:String>
     <sys:String x:Key="DTouchFlowPreferredConsent">将在 {0} 执行一次：打开虾皮优惠券、应用最佳首选、按好的。不会结账或付款。请保持结账页面及连接。是否启动？</sys:String>
     <sys:String x:Key="DTouchFlowPreferredWaiting">等待指定时间：{0}</sys:String>
