@@ -245,10 +245,11 @@ public partial class MainWindow
             }
             throw Blocked();
         }
-        async Task RepeatTap(BitmapSource bitmap, DTouchFlowRegion region, int count, int interval, Action<int> progress, CancellationToken token)
+        async Task RepeatTap(BitmapSource bitmap, DTouchFlowRegion region, int? count, TimeSpan? duration, int interval, Action<int> progress, CancellationToken token)
         {
             if (!Current() || source is null || !MainPreviewHost.IsVisible ||
-                count is < 1 or > 10 || interval is < 1000 or > 10000)
+                count is < 1 or > 10 || (duration is { } limit && (limit < TimeSpan.FromSeconds(1) || limit > TimeSpan.FromDays(1))) ||
+                (count is not null && duration is not null) || interval is < 1000 or > 10000)
                 throw new InvalidOperationException();
             EnsureAutomationHost();
             var service = _automationService!;
@@ -267,24 +268,38 @@ public partial class MainWindow
             }
             var expected = Pixels(bitmap);
             var rect = region.ToPixels(bitmap.PixelWidth, bitmap.PixelHeight);
-            for (var i = 0; i < count; i++)
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            bool WithinTime() => duration is null || clock.Elapsed < duration.Value;
+            for (var i = 0; (count is null || i < count.Value) && WithinTime(); i++)
             {
                 token.ThrowIfCancellationRequested();
                 if (!Valid()) throw new InvalidOperationException();
                 var sent = await service.TapFromOcrAsync(id, async (target, ct) =>
                 {
-                    if (!Valid() || target.Device.Geometry.Version != initial.Device.Geometry.Version) return null;
+                    if (!WithinTime() || !Valid() || target.Device.Geometry.Version != initial.Device.Geometry.Version) return null;
                     var frame = await target.Capture(ct);
                     if (frame is null || frame.Width != bitmap.PixelWidth || frame.Height != bitmap.PixelHeight) return null;
                     var currentBitmap = ScreenshotService.CreateBitmap(frame);
                     if (!Pixels(currentBitmap).AsSpan().SequenceEqual(expected)) return null;
                     var latest = await target.Capture(ct);
-                    if (!Valid() || latest is null || !SameOcrFrame(frame, latest)) return null;
+                    if (!WithinTime() || !Valid() || latest is null || !SameOcrFrame(frame, latest)) return null;
                     return (rect.X + rect.Width / 2, rect.Y + rect.Height / 2);
                 }, token);
-                if (!sent) throw new InvalidOperationException();
+                if (!sent)
+                {
+                    if (!WithinTime()) return;
+                    throw new InvalidOperationException();
+                }
                 progress(i + 1);
-                if (i + 1 < count) await Task.Delay(interval, token);
+                if (count is { } total && i + 1 >= total) return;
+                var delay = TimeSpan.FromMilliseconds(interval);
+                if (duration is { } end)
+                {
+                    var remaining = end - clock.Elapsed;
+                    if (remaining <= TimeSpan.Zero) return;
+                    if (remaining < delay) delay = remaining;
+                }
+                await Task.Delay(delay, token);
             }
         }
         var window = new DTouchFlowWindow(ReadText, Current, ConfirmText, CaptureRegion, ReviewAmounts, ApplyPreferred, RepeatTap) { Owner = this };

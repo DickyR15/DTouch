@@ -2321,6 +2321,13 @@ BluetoothとAssistiveTouchが必要です。
     <sys:String x:Key="DTouchFlowPreferredTime">実行時刻（PC の現地時刻、yyyy-MM-dd HH:mm:ss）</sys:String>
     <sys:String x:Key="DTouchFlowPreferredArm">おすすめクーポンを予約適用</sys:String>
     <sys:String x:Key="DTouchFlowRepeatTitle">連続タップテスト</sys:String>
+    <sys:String x:Key="DTouchFlowRepeatMode">実行モード</sys:String>
+    <sys:String x:Key="DTouchFlowRepeatModeCount">回数指定</sys:String>
+    <sys:String x:Key="DTouchFlowRepeatModeDuration">時間指定</sys:String>
+    <sys:String x:Key="DTouchFlowRepeatModeContinuous">手動停止まで</sys:String>
+    <sys:String x:Key="DTouchFlowRepeatDuration">実行時間 (1–86400 秒)</sys:String>
+    <sys:String x:Key="DTouchFlowRepeatInvalidMode">回数 (1–10)、時間 (1–86400 秒)、間隔 (1000–10000 ms) を確認してください。</sys:String>
+    <sys:String x:Key="DTouchFlowRepeatProgressOpen">送信済み: {0}</sys:String>
     <sys:String x:Key="DTouchFlowRepeatHint">ローカル UI テスト専用。画像上の領域の中心をタップします。画面変更や切断時に停止します。Esc で中止できます。</sys:String>
     <sys:String x:Key="DTouchFlowRepeatPick">対象を選択</sys:String>
     <sys:String x:Key="DTouchFlowRepeatNoTarget">対象未選択</sys:String>

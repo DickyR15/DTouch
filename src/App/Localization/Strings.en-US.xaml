@@ -2321,6 +2321,13 @@ Pair, select and save.</system:String>
     <sys:String x:Key="DTouchFlowPreferredTime">Run time (computer local time, yyyy-MM-dd HH:mm:ss)</sys:String>
     <sys:String x:Key="DTouchFlowPreferredArm">Schedule preferred coupon</sys:String>
     <sys:String x:Key="DTouchFlowRepeatTitle">Repeated tap test</sys:String>
+    <sys:String x:Key="DTouchFlowRepeatMode">Run mode</sys:String>
+    <sys:String x:Key="DTouchFlowRepeatModeCount">Fixed tap count</sys:String>
+    <sys:String x:Key="DTouchFlowRepeatModeDuration">Fixed duration</sys:String>
+    <sys:String x:Key="DTouchFlowRepeatModeContinuous">Until manually stopped</sys:String>
+    <sys:String x:Key="DTouchFlowRepeatDuration">Duration (1–86400 seconds)</sys:String>
+    <sys:String x:Key="DTouchFlowRepeatInvalidMode">Check count (1–10), duration (1–86400 seconds), or interval (1000–10000 ms).</sys:String>
+    <sys:String x:Key="DTouchFlowRepeatProgressOpen">Taps dispatched: {0}</sys:String>
     <sys:String x:Key="DTouchFlowRepeatHint">For local UI testing only. Select a region on a screenshot. Its center will be tapped. Stops if the screen changes or the device disconnects. Escape cancels.</sys:String>
     <sys:String x:Key="DTouchFlowRepeatPick">Select test target</sys:String>
     <sys:String x:Key="DTouchFlowRepeatNoTarget">No target selected</sys:String>

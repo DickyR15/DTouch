@@ -33,10 +33,14 @@ internal sealed class DTouchFlowWindow : Window
     private readonly Button _preferredArm;
     private bool _preferredRunning;
     private bool _repeatRunning;
-    private readonly Func<BitmapSource, DTouchFlowRegion, int, int, Action<int>, CancellationToken, Task>? _repeatTap;
+    private readonly Func<BitmapSource, DTouchFlowRegion, int?, TimeSpan?, int, Action<int>, CancellationToken, Task>? _repeatTap;
     private BitmapSource? _repeatSnapshot;
     private DTouchFlowRegion? _repeatRegion;
     private readonly TextBox _repeatCount = new() { Text = "3", MaxLength = 2 };
+    private readonly ComboBox _repeatMode = new();
+    private readonly TextBox _repeatDuration = new() { Text = "60", MaxLength = 5 };
+    private readonly TextBlock _repeatCountLabel = LabelFor("RepeatCount");
+    private readonly TextBlock _repeatDurationLabel = LabelFor("RepeatDuration");
     private readonly TextBox _repeatInterval = new() { Text = "1000", MaxLength = 5 };
     private readonly TextBlock _repeatTarget = new() { TextWrapping = TextWrapping.Wrap };
     private readonly Button _repeatPick, _repeatStart;
@@ -67,7 +71,7 @@ internal sealed class DTouchFlowWindow : Window
         Func<CancellationToken, Task<BitmapSource>> captureRegion,
         Func<CancellationToken, Task<DTouchAmountSnapshot>> reviewAmounts,
         Func<Action<string>, CancellationToken, Task>? applyPreferred = null,
-        Func<BitmapSource, DTouchFlowRegion, int, int, Action<int>, CancellationToken, Task>? repeatTap = null)
+        Func<BitmapSource, DTouchFlowRegion, int?, TimeSpan?, int, Action<int>, CancellationToken, Task>? repeatTap = null)
     {
         _readText = readText;
         _current = current;
@@ -137,7 +141,15 @@ internal sealed class DTouchFlowWindow : Window
         _repeatPick = ButtonFor("RepeatPick", () => _ = PickRepeatAsync());
         repeat.Children.Add(_repeatPick);
         _repeatTarget.Text = L("RepeatNoTarget"); repeat.Children.Add(_repeatTarget);
-        repeat.Children.Add(LabelFor("RepeatCount")); repeat.Children.Add(_repeatCount);
+        repeat.Children.Add(LabelFor("RepeatMode"));
+        foreach (var key in new[] { "RepeatModeCount", "RepeatModeDuration", "RepeatModeContinuous" })
+            _repeatMode.Items.Add(L(key));
+        _repeatMode.SelectedIndex = 0;
+        repeat.Children.Add(_repeatMode);
+        repeat.Children.Add(_repeatCountLabel); repeat.Children.Add(_repeatCount);
+        repeat.Children.Add(_repeatDurationLabel); repeat.Children.Add(_repeatDuration);
+        _repeatMode.SelectionChanged += (_, _) => UpdateRepeatMode();
+        UpdateRepeatMode();
         repeat.Children.Add(LabelFor("RepeatInterval")); repeat.Children.Add(_repeatInterval);
         _repeatStart = ButtonFor("RepeatStart", () => _ = RunRepeatAsync());
         repeat.Children.Add(_repeatStart);
@@ -385,7 +397,8 @@ internal sealed class DTouchFlowWindow : Window
         _preferredDate.IsEnabled = _preferredTime.IsEnabled = !running && _regionRequest is null;
         _repeatPick.IsEnabled = !running && _regionRequest is null && _repeatTap is not null;
         _repeatStart.IsEnabled = _repeatPick.IsEnabled && _repeatRegion is not null && _repeatSnapshot is not null;
-        _repeatCount.IsEnabled = _repeatInterval.IsEnabled = !running && _regionRequest is null;
+        _repeatMode.IsEnabled = _repeatCount.IsEnabled = _repeatDuration.IsEnabled =
+            _repeatInterval.IsEnabled = !running && _regionRequest is null;
         _pause.IsEnabled = running && !_preferredRunning && !_repeatRunning && _pauseGate is null && _tapGate is null;
         _resume.IsEnabled = running && _pauseGate is not null;
         _manual.IsEnabled = running && _manualGate is not null;
@@ -434,26 +447,49 @@ internal sealed class DTouchFlowWindow : Window
         finally { _regionRequest = null; if (!_closed) UpdateControls(); }
     }
 
+    private void UpdateRepeatMode()
+    {
+        _repeatCountLabel.Visibility = _repeatCount.Visibility =
+            _repeatMode.SelectedIndex == 0 ? Visibility.Visible : Visibility.Collapsed;
+        _repeatDurationLabel.Visibility = _repeatDuration.Visibility =
+            _repeatMode.SelectedIndex == 1 ? Visibility.Visible : Visibility.Collapsed;
+    }
+
     private async Task RunRepeatAsync()
     {
         if (_repeatTap is null || _closed || _request is not null || _regionRequest is not null ||
             _repeatSnapshot is not { } bitmap || _repeatRegion is not { } region || !_current()) return;
-        if (!int.TryParse(_repeatCount.Text, NumberStyles.None, CultureInfo.InvariantCulture, out var count) ||
-            count is < 1 or > 10 || !int.TryParse(_repeatInterval.Text, NumberStyles.None, CultureInfo.InvariantCulture, out var interval) ||
+        int? count = null;
+        TimeSpan? duration = null;
+        if (!int.TryParse(_repeatInterval.Text, NumberStyles.None, CultureInfo.InvariantCulture, out var interval) ||
             interval is < 1000 or > 10000)
-        { _status.Text = L("RepeatInvalid"); return; }
+        { _status.Text = L("RepeatInvalidMode"); return; }
+        switch (_repeatMode.SelectedIndex)
+        {
+            case 0:
+                if (!int.TryParse(_repeatCount.Text, NumberStyles.None, CultureInfo.InvariantCulture, out var n) || n is < 1 or > 10)
+                { _status.Text = L("RepeatInvalidMode"); return; }
+                count = n; break;
+            case 1:
+                if (!int.TryParse(_repeatDuration.Text, NumberStyles.None, CultureInfo.InvariantCulture, out var seconds) || seconds is < 1 or > 86400)
+                { _status.Text = L("RepeatInvalidMode"); return; }
+                duration = TimeSpan.FromSeconds(seconds); break;
+            case 2: break;
+            default: return;
+        }
         if (MessageBox.Show(this, L("RepeatHint"), L("RepeatTitle"), MessageBoxButton.YesNo,
             MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes || _closed || !_current()) return;
-        using var request = new CancellationTokenSource(TimeSpan.FromSeconds(120));
+        using var request = new CancellationTokenSource();
         _deviceLost = false; _repeatRunning = true; _request = request;
-        _executionLog.Items.Clear(); _status.Text = F("RepeatProgress", 0, count); AppendLog(_status.Text);
+        string Progress(int completed) => count is { } total ? F("RepeatProgress", completed, total) : F("RepeatProgressOpen", completed);
+        _executionLog.Items.Clear(); _status.Text = Progress(0); AppendLog(_status.Text);
         UpdateControls(); _deviceTimer.Start();
         try
         {
-            await _repeatTap(bitmap, region, count, interval, completed =>
+            await _repeatTap(bitmap, region, count, duration, interval, completed =>
             {
                 if (_closed) return;
-                _status.Text = F("RepeatProgress", completed, count); AppendLog(_status.Text);
+                _status.Text = Progress(completed); AppendLog(_status.Text);
             }, request.Token);
             if (!_closed) { _status.Text = L("Completed"); AppendLog(_status.Text); }
         }

@@ -2321,6 +2321,13 @@
     <sys:String x:Key="DTouchFlowPreferredTime">执行时间（电脑本地时间，yyyy-MM-dd HH:mm:ss）</sys:String>
     <sys:String x:Key="DTouchFlowPreferredArm">定时应用最佳首选</sys:String>
     <sys:String x:Key="DTouchFlowRepeatTitle">连点测试</sys:String>
+    <sys:String x:Key="DTouchFlowRepeatMode">运行模式</sys:String>
+    <sys:String x:Key="DTouchFlowRepeatModeCount">指定点击次数</sys:String>
+    <sys:String x:Key="DTouchFlowRepeatModeDuration">指定持续时间</sys:String>
+    <sys:String x:Key="DTouchFlowRepeatModeContinuous">持续至手动停止</sys:String>
+    <sys:String x:Key="DTouchFlowRepeatDuration">持续时间（1–86400 秒）</sys:String>
+    <sys:String x:Key="DTouchFlowRepeatInvalidMode">请检查次数（1–10）、持续时间（1–86400 秒）或间隔（1000–10000 毫秒）。</sys:String>
+    <sys:String x:Key="DTouchFlowRepeatProgressOpen">已发送：{0}</sys:String>
     <sys:String x:Key="DTouchFlowRepeatHint">仅用于本地界面测试。在截图中选择区域，将点击其中心。画面变化或设备断开时停止，按 Esc 取消。</sys:String>
     <sys:String x:Key="DTouchFlowRepeatPick">选择测试位置</sys:String>
     <sys:String x:Key="DTouchFlowRepeatNoTarget">尚未选择位置</sys:String>
