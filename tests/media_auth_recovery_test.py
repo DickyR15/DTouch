@@ -152,7 +152,18 @@ class MediaAuthRecoveryTests(unittest.IsolatedAsyncioTestCase):
             with patch.object(bridge, 'decode_keyboard_batch', return_value=(1, None, [4])), \
                  patch.object(session, '_poll_device_pasteboard', AsyncMock()), \
                  patch.object(session, '_request_direct_hid_rotation', AsyncMock()):
-                await session._serve()
+                # Verify the expected failure log without emitting its traceback to CI.
+                # Other tests and production logging remain unchanged.
+                with self.assertLogs(bridge.log, level='ERROR') as captured:
+                    await session._serve()
+            self.assertEqual(1, len(captured.records))
+            record = captured.records[0]
+            self.assertIn('HID command failed', record.getMessage())
+            self.assertIsNotNone(record.exc_info)
+            failure = record.exc_info[1]
+            self.assertIsInstance(failure, bridge.MediaAuthenticationError)
+            self.assertIsInstance(failure.__cause__, OSError)
+            self.assertEqual('injected media failure; HID remains healthy', str(failure.__cause__))
             self.assertFalse(any(event.get('code') == 'input_verified' for event in session.ipc.events))
             self.assertFalse(session._session_ready.is_set())
             self.assertTrue(session._recovering)

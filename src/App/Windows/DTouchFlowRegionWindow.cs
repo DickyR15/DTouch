@@ -18,9 +18,9 @@ internal sealed class DTouchFlowRegionWindow : Window
     internal DTouchFlowRegion? Selection { get; private set; }
     private static string L(string key) => LocalizationService.Get("DTouchFlow" + key);
 
-    internal DTouchFlowRegionWindow(BitmapSource bitmap, DTouchFlowRegion? initial)
+    internal DTouchFlowRegionWindow(BitmapSource bitmap, DTouchFlowRegion? initial, bool reviewOnly = false)
     {
-        Title = L("RegionSelect");
+        Title = L(reviewOnly ? "StateReview" : "RegionSelect");
         Width = 520; Height = 720; MinWidth = 300; MinHeight = 360;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         SetResourceReference(BackgroundProperty, "PreviewPanelAltBrush");
@@ -28,10 +28,10 @@ internal sealed class DTouchFlowRegionWindow : Window
         SetResourceReference(FontFamilyProperty, "AppFontFamily");
 
         var root = new DockPanel { Margin = new Thickness(12) };
-        var hint = new TextBlock { Text = L("RegionHint"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8) };
+        var hint = new TextBlock { Text = L(reviewOnly ? "StateHint" : "RegionHint"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8) };
         DockPanel.SetDock(hint, Dock.Top); root.Children.Add(hint);
         var actions = new WrapPanel { HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 8, 0, 0) };
-        _apply = new Button { Content = L("RegionApply"), IsEnabled = false, Padding = new Thickness(12, 6, 12, 6), Margin = new Thickness(2) };
+        _apply = new Button { Content = L(reviewOnly ? "StateReview" : "RegionApply"), IsEnabled = false, Padding = new Thickness(12, 6, 12, 6), Margin = new Thickness(2) };
         _apply.Click += (_, _) => { if (Selection?.IsValid == true) DialogResult = true; };
         var cancel = new Button { Content = L("RegionCancel"), IsCancel = true, Padding = new Thickness(12, 6, 12, 6), Margin = new Thickness(2) };
         actions.Children.Add(_apply); actions.Children.Add(cancel);

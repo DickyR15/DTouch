@@ -98,6 +98,20 @@
                         </Style>
                     </TextBlock.Style>
                 </TextBlock>
+                <Border Style="{StaticResource SettingsOpeningSection}">
+                    <StackPanel>
+                        <TextBlock Text="{DynamicResource DTouchPowerTitle}" Style="{StaticResource ControlSectionTitle}"/>
+                        <CheckBox Margin="0,8,0,4" Style="{StaticResource SettingsSwitchRow}"
+                                  Content="{DynamicResource DTouchPowerWindows}"
+                                  IsChecked="{Binding DTouchKeepWindowsAwake, Mode=TwoWay}"
+                                  AutomationProperties.AutomationId="DTouchKeepWindowsAwake"/>
+                        <TextBlock Text="{Binding DTouchMirroringPowerStatus}" TextWrapping="Wrap"
+                                   Foreground="{DynamicResource MutedTextBrush}"/>
+                        <TextBlock Margin="0,12,0,4" Text="{DynamicResource DTouchPowerPhoneTitle}" FontWeight="SemiBold"/>
+                        <TextBlock Text="{DynamicResource DTouchPowerPhoneHint}" TextWrapping="Wrap"
+                                   Foreground="{DynamicResource MutedTextBrush}"/>
+                    </StackPanel>
+                </Border>
                 <Border Style="{StaticResource SettingsOpeningSection}" Visibility="{Binding UsbProjectionSettingsVisibility}">
                     <StackPanel>
                         <TextBlock Text="{DynamicResource UsbProjectionModeTitle}" Style="{StaticResource ControlSectionTitle}"/>

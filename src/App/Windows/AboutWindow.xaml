@@ -93,10 +93,10 @@
                                         BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1">
                                     <Viewbox Width="46" Height="46">
                                         <Grid Width="64" Height="64">
-                                            <Border Background="#172B45" CornerRadius="12"/>
-                                            <TextBlock Text="D" FontSize="43" FontWeight="Bold" Foreground="White"
+                                            <Border Background="{DynamicResource PanelAltBrush}" CornerRadius="12"/>
+                                            <TextBlock Text="D" FontSize="43" FontWeight="Bold" Foreground="{DynamicResource TextBrush}"
                                                        HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,0,8,3"/>
-                                            <Ellipse Width="15" Height="15" Stroke="#36D5F3" StrokeThickness="3"
+                                            <Ellipse Width="15" Height="15" Stroke="{DynamicResource AccentBrush}" StrokeThickness="3"
                                                      HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,7,7"/>
                                         </Grid>
                                     </Viewbox>

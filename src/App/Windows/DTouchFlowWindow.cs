@@ -24,7 +24,26 @@ internal sealed class DTouchFlowWindow : Window
     private DTouchFlowRegion? _region;
     private CancellationTokenSource? _regionRequest;
     private readonly Func<CancellationToken, Task<BitmapSource>> _captureRegion;
-    private readonly Func<CancellationToken, Task<string[]>> _reviewAmounts;
+    private readonly Func<CancellationToken, Task<DTouchAmountSnapshot>> _reviewAmounts;
+    private readonly Func<Action<string>, CancellationToken, Task>? _applyPreferred;
+    private readonly TextBox _preferredTime = new() { MaxLength = 8, MinWidth = 110 };
+    private readonly DatePicker _preferredDate = new();
+    private readonly TextBlock _preferredCountdown = new() { FontSize = 24, HorizontalAlignment = HorizontalAlignment.Center };
+    private readonly StackPanel _preferredPanel = new();
+    private readonly Button _preferredArm;
+    private bool _preferredRunning;
+    private bool _repeatRunning;
+    private readonly Func<BitmapSource, DTouchFlowRegion, int?, TimeSpan?, int, Action<int>, CancellationToken, Task>? _repeatTap;
+    private BitmapSource? _repeatSnapshot;
+    private DTouchFlowRegion? _repeatRegion;
+    private readonly TextBox _repeatCount = new() { Text = "3", MaxLength = 2 };
+    private readonly ComboBox _repeatMode = new();
+    private readonly TextBox _repeatDuration = new() { Text = "60", MaxLength = 5 };
+    private readonly TextBlock _repeatCountLabel = LabelFor("RepeatCount");
+    private readonly TextBlock _repeatDurationLabel = LabelFor("RepeatDuration");
+    private readonly TextBox _repeatInterval = new() { Text = "1000", MaxLength = 5 };
+    private readonly TextBlock _repeatTarget = new() { TextWrapping = TextWrapping.Wrap };
+    private readonly Button _repeatPick, _repeatStart;
     private readonly TextBlock _status = new() { TextWrapping = TextWrapping.Wrap };
     private readonly StackPanel _edit = new();
     private readonly ListBox _executionLog = new() { MaxHeight = 100, Visibility = Visibility.Collapsed };
@@ -50,13 +69,20 @@ internal sealed class DTouchFlowWindow : Window
         Func<bool> current,
         Func<DTouchFlowStep, Func<string, BitmapSource, CancellationToken, Task>, CancellationToken, Task> confirmText,
         Func<CancellationToken, Task<BitmapSource>> captureRegion,
-        Func<CancellationToken, Task<string[]>> reviewAmounts)
+        Func<CancellationToken, Task<DTouchAmountSnapshot>> reviewAmounts,
+        Func<Action<string>, CancellationToken, Task>? applyPreferred = null,
+        Func<BitmapSource, DTouchFlowRegion, int?, TimeSpan?, int, Action<int>, CancellationToken, Task>? repeatTap = null)
     {
         _readText = readText;
         _current = current;
         _confirmText = confirmText;
         _captureRegion = captureRegion;
         _reviewAmounts = reviewAmounts;
+        _applyPreferred = applyPreferred;
+        _repeatTap = repeatTap;
+        var initialTime = DateTime.Now.AddMinutes(1);
+        _preferredDate.SelectedDate = initialTime.Date;
+        _preferredTime.Text = initialTime.ToString("HH:mm:ss", CultureInfo.InvariantCulture);
         Title = L("Title");
         Width = 660; Height = 640; MinWidth = 440; MinHeight = 480;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
@@ -93,8 +119,41 @@ internal sealed class DTouchFlowWindow : Window
         changes.Children.Add(ButtonFor("Import", Import));
         changes.Children.Add(ButtonFor("Export", Export));
         changes.Children.Add(ButtonFor("ReviewAmounts", () => _ = ReviewAmountsAsync()));
+        changes.Children.Add(ButtonFor("StateReview", () => _ = ReviewSelectionAsync()));
         _edit.Children.Add(changes);
-        DockPanel.SetDock(_edit, Dock.Top); root.Children.Add(_edit);
+        var general = new DockPanel { LastChildFill = true };
+        DockPanel.SetDock(_edit, Dock.Top); general.Children.Add(_edit);
+        _preferredPanel.Margin = new Thickness(12);
+        _preferredPanel.Children.Add(new TextBlock { Text = L("PreferredArm"), FontSize = 20, FontWeight = FontWeights.SemiBold });
+        _preferredPanel.Children.Add(LabelFor("PreferredTime"));
+        var preferred = new WrapPanel { Margin = new Thickness(0, 8, 0, 12) };
+        preferred.Children.Add(_preferredDate);
+        preferred.Children.Add(_preferredTime);
+        _preferredPanel.Children.Add(preferred);
+        _preferredPanel.Children.Add(_preferredCountdown);
+        _preferredArm = ButtonFor("PreferredArm", () => _ = RunPreferredAsync());
+        _preferredPanel.Children.Add(_preferredArm);
+        var tabs = new TabControl();
+        tabs.Items.Add(new TabItem { Header = L("Title"), Content = general });
+        tabs.Items.Add(new TabItem { Header = L("PreferredArm"), Content = _preferredPanel });
+        var repeat = new StackPanel { Margin = new Thickness(12) };
+        repeat.Children.Add(new TextBlock { Text = L("RepeatHint"), TextWrapping = TextWrapping.Wrap });
+        _repeatPick = ButtonFor("RepeatPick", () => _ = PickRepeatAsync());
+        repeat.Children.Add(_repeatPick);
+        _repeatTarget.Text = L("RepeatNoTarget"); repeat.Children.Add(_repeatTarget);
+        repeat.Children.Add(LabelFor("RepeatMode"));
+        foreach (var key in new[] { "RepeatModeCount", "RepeatModeDuration", "RepeatModeContinuous" })
+            _repeatMode.Items.Add(L(key));
+        _repeatMode.SelectedIndex = 0;
+        repeat.Children.Add(_repeatMode);
+        repeat.Children.Add(_repeatCountLabel); repeat.Children.Add(_repeatCount);
+        repeat.Children.Add(_repeatDurationLabel); repeat.Children.Add(_repeatDuration);
+        _repeatMode.SelectionChanged += (_, _) => UpdateRepeatMode();
+        UpdateRepeatMode();
+        repeat.Children.Add(LabelFor("RepeatInterval")); repeat.Children.Add(_repeatInterval);
+        _repeatStart = ButtonFor("RepeatStart", () => _ = RunRepeatAsync());
+        repeat.Children.Add(_repeatStart);
+        tabs.Items.Add(new TabItem { Header = L("RepeatTitle"), Content = repeat });
         _list.SelectionChanged += (_, _) => LoadSelection();
         var controls = new WrapPanel();
         _run = ButtonFor("Run", () => _ = RunAsync());
@@ -125,7 +184,8 @@ internal sealed class DTouchFlowWindow : Window
             HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled
         });
         DockPanel.SetDock(footer, Dock.Bottom); root.Children.Add(footer);
-        root.Children.Add(_list);
+        general.Children.Add(_list);
+        root.Children.Add(tabs);
         Content = root;
         UpdateFields(); UpdateControls();
         _deviceTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
@@ -160,11 +220,18 @@ internal sealed class DTouchFlowWindow : Window
         _regionRequest = request; UpdateControls();
         try
         {
-            var lines = await _reviewAmounts(request.Token);
+            var review = await _reviewAmounts(request.Token);
             if (_closed || request.IsCancellationRequested || !_current()) return;
+            var rows = review.Coupons.Select((row, index) => (index + 1).ToString(CultureInfo.InvariantCulture) + ". " +
+                F("StructuredRow", row.Discount, row.Maximum, row.Minimum ?? L("StructuredUnknown")));
+            var summary = L("ReviewHint") + "\n\n" + L("StructuredTitle") + "\n" +
+                (review.Coupons.Count == 0 ? L("StructuredEmpty") : string.Join("\n", rows)) + "\n\n" +
+                F("StructuredTotal", review.Total ?? L("StructuredUnknown")) + "\n\n" +
+                L("StructuredRaw") + "\n" +
+                (review.RawLines.Length == 0 ? L("ReviewEmpty") : string.Join("\n", review.RawLines));
             var box = new TextBox
             {
-                Text = L("ReviewHint") + "\n\n" + (lines.Length == 0 ? L("ReviewEmpty") : string.Join("\n", lines)),
+                Text = summary,
                 IsReadOnly = true, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(12),
                 VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
             };
@@ -178,6 +245,34 @@ internal sealed class DTouchFlowWindow : Window
             dialog.SetResourceReference(BackgroundProperty, "PreviewPanelAltBrush");
             ThemeService.Attach(dialog);
             dialog.ShowDialog(); // local, read-only; never stored in execution logs
+        }
+        catch (Exception error) when (error is not OutOfMemoryException)
+        {
+            if (!_closed) _status.Text = L("RegionCaptureFailed");
+        }
+        finally
+        {
+            _regionRequest = null;
+            if (!_closed) UpdateControls();
+        }
+    }
+    private async Task ReviewSelectionAsync()
+    {
+        if (_closed || _request is not null || _regionRequest is not null || !_current()) return;
+        using var request = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        _regionRequest = request; UpdateControls();
+        try
+        {
+            var bitmap = await _captureRegion(request.Token);
+            if (_closed || request.IsCancellationRequested || !_current()) return;
+            var picker = new DTouchFlowRegionWindow(bitmap, null, reviewOnly: true) { Owner = this };
+            if (picker.ShowDialog() != true || picker.Selection is not { } region || _closed || !_current()) return;
+            var state = DTouchSelectionReview.Classify(bitmap, region);
+            var message = L("State" + state);
+            // The selected rectangle is not copied into workflow steps.
+            // No result is stored, exported, or used to route phone input.
+            MessageBox.Show(this, message + "\n\n" + L("StateDisclaimer"), L("StateResult"),
+                MessageBoxButton.OK, MessageBoxImage.Information);
         }
         catch (Exception error) when (error is not OutOfMemoryException)
         {
@@ -298,7 +393,13 @@ internal sealed class DTouchFlowWindow : Window
         _edit.Visibility = running ? Visibility.Collapsed : Visibility.Visible;
         _run.IsEnabled = !running && _regionRequest is null && _steps.Count > 0;
         _stop.IsEnabled = running;
-        _pause.IsEnabled = running && _pauseGate is null && _tapGate is null;
+        _preferredArm.IsEnabled = !running && _regionRequest is null && _applyPreferred is not null;
+        _preferredDate.IsEnabled = _preferredTime.IsEnabled = !running && _regionRequest is null;
+        _repeatPick.IsEnabled = !running && _regionRequest is null && _repeatTap is not null;
+        _repeatStart.IsEnabled = _repeatPick.IsEnabled && _repeatRegion is not null && _repeatSnapshot is not null;
+        _repeatMode.IsEnabled = _repeatCount.IsEnabled = _repeatDuration.IsEnabled =
+            _repeatInterval.IsEnabled = !running && _regionRequest is null;
+        _pause.IsEnabled = running && !_preferredRunning && !_repeatRunning && _pauseGate is null && _tapGate is null;
         _resume.IsEnabled = running && _pauseGate is not null;
         _manual.IsEnabled = running && _manualGate is not null;
         _confirmTap.IsEnabled = running && _tapGate is { Task.IsCompleted: false } && _pauseGate is null;
@@ -317,7 +418,7 @@ internal sealed class DTouchFlowWindow : Window
 
     private void Pause()
     {
-        if (_request is null || _pauseGate is not null || _tapGate is not null) return;
+        if (_request is null || _preferredRunning || _repeatRunning || _pauseGate is not null || _tapGate is not null) return;
         _pauseGate = new(TaskCreationOptions.RunContinuationsAsynchronously);
         _status.Text = L("PausePending"); AppendLog(_status.Text); UpdateControls();
     }
@@ -325,6 +426,145 @@ internal sealed class DTouchFlowWindow : Window
     {
         _pauseGate?.TrySetResult(); _pauseGate = null; UpdateControls();
     }
+    private async Task PickRepeatAsync()
+    {
+        if (_closed || _request is not null || _regionRequest is not null || !_current()) return;
+        _repeatSnapshot = null; _repeatRegion = null; _repeatTarget.Text = L("RepeatNoTarget");
+        using var request = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        _regionRequest = request; UpdateControls();
+        try
+        {
+            var bitmap = await _captureRegion(request.Token);
+            if (_closed || request.IsCancellationRequested || !_current()) return;
+            var picker = new DTouchFlowRegionWindow(bitmap, null) { Owner = this };
+            if (picker.ShowDialog() != true || picker.Selection is not { } region || _closed || !_current()) return;
+            _repeatSnapshot = bitmap; _repeatRegion = region;
+            var rect = region.ToPixels(bitmap.PixelWidth, bitmap.PixelHeight);
+            _repeatTarget.Text = F("RepeatTarget", Math.Round(rect.X + rect.Width / 2), Math.Round(rect.Y + rect.Height / 2));
+        }
+        catch (Exception error) when (error is not OutOfMemoryException)
+        { if (!_closed) _status.Text = L("RegionCaptureFailed"); }
+        finally { _regionRequest = null; if (!_closed) UpdateControls(); }
+    }
+
+    private void UpdateRepeatMode()
+    {
+        _repeatCountLabel.Visibility = _repeatCount.Visibility =
+            _repeatMode.SelectedIndex == 0 ? Visibility.Visible : Visibility.Collapsed;
+        _repeatDurationLabel.Visibility = _repeatDuration.Visibility =
+            _repeatMode.SelectedIndex == 1 ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private async Task RunRepeatAsync()
+    {
+        if (_repeatTap is null || _closed || _request is not null || _regionRequest is not null ||
+            _repeatSnapshot is not { } bitmap || _repeatRegion is not { } region || !_current()) return;
+        int? count = null;
+        TimeSpan? duration = null;
+        if (!int.TryParse(_repeatInterval.Text, NumberStyles.None, CultureInfo.InvariantCulture, out var interval) ||
+            interval is < 1000 or > 10000)
+        { _status.Text = L("RepeatInvalidMode"); return; }
+        switch (_repeatMode.SelectedIndex)
+        {
+            case 0:
+                if (!int.TryParse(_repeatCount.Text, NumberStyles.None, CultureInfo.InvariantCulture, out var n) || n is < 1 or > 10)
+                { _status.Text = L("RepeatInvalidMode"); return; }
+                count = n; break;
+            case 1:
+                if (!int.TryParse(_repeatDuration.Text, NumberStyles.None, CultureInfo.InvariantCulture, out var seconds) || seconds is < 1 or > 86400)
+                { _status.Text = L("RepeatInvalidMode"); return; }
+                duration = TimeSpan.FromSeconds(seconds); break;
+            case 2: break;
+            default: return;
+        }
+        if (MessageBox.Show(this, L("RepeatHint"), L("RepeatTitle"), MessageBoxButton.YesNo,
+            MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes || _closed || !_current()) return;
+        using var request = new CancellationTokenSource();
+        _deviceLost = false; _repeatRunning = true; _request = request;
+        string Progress(int completed) => count is { } total ? F("RepeatProgress", completed, total) : F("RepeatProgressOpen", completed);
+        _executionLog.Items.Clear(); _status.Text = Progress(0); AppendLog(_status.Text);
+        UpdateControls(); _deviceTimer.Start();
+        try
+        {
+            await _repeatTap(bitmap, region, count, duration, interval, completed =>
+            {
+                if (_closed) return;
+                _status.Text = Progress(completed); AppendLog(_status.Text);
+            }, request.Token);
+            if (!_closed) { _status.Text = L("Completed"); AppendLog(_status.Text); }
+        }
+        catch (OperationCanceledException)
+        { if (!_closed) { _status.Text = L(_deviceLost ? "Device" : "Stopped"); AppendLog(_status.Text); } }
+        catch (Exception error) when (error is not OutOfMemoryException)
+        {
+            if (!_closed) { _status.Text = L("RepeatBlocked"); AppendLog(_status.Text); }
+            DiagnosticLogger.Warning("workflow", "repeat_test_stopped", ("type", error.GetType().Name));
+        }
+        finally
+        {
+            _deviceTimer.Stop(); _request = null; _repeatRunning = false;
+            _repeatSnapshot = null; _repeatRegion = null; _repeatTarget.Text = L("RepeatNoTarget");
+            if (!_closed) UpdateControls();
+        }
+    }
+
+    private async Task RunPreferredAsync()
+    {
+        if (_applyPreferred is null || _closed || _request is not null || _regionRequest is not null) return;
+        if (!_current()) { _status.Text = L("Device"); return; }
+        if (_preferredDate.SelectedDate is not { } date || !DTouchPreferredCoupon.TrySchedule(date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) + " " + _preferredTime.Text, DateTime.Now, out var due))
+        { _status.Text = L("PreferredInvalidTime"); return; }
+        if (MessageBox.Show(this, F("PreferredConsent", due.ToString(DTouchPreferredCoupon.ScheduleFormat, CultureInfo.InvariantCulture)),
+            L("PreferredArm"), MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes)
+            return;
+        if (_closed || !_current() || due <= DateTime.Now) { _status.Text = L("PreferredInvalidTime"); return; }
+        using var request = new CancellationTokenSource();
+        _deviceLost = false; _preferredRunning = true; _request = request;
+        _executionLog.Items.Clear(); _logTitle.Visibility = _executionLog.Visibility = Visibility.Collapsed;
+        _status.Text = F("PreferredWaiting", due.ToString(DTouchPreferredCoupon.ScheduleFormat, CultureInfo.InvariantCulture));
+        AppendLog(_status.Text);
+        UpdateControls(); _deviceTimer.Start();
+        try
+        {
+            while (DateTime.Now < due)
+            {
+                request.Token.ThrowIfCancellationRequested();
+                var remaining = due - DateTime.Now;
+                _preferredCountdown.Text = TimeSpan.FromSeconds(Math.Max(0, Math.Ceiling(remaining.TotalSeconds))).ToString("c", CultureInfo.InvariantCulture);
+                await Task.Delay(TimeSpan.FromMilliseconds(Math.Clamp(remaining.TotalMilliseconds, 1, 250)), request.Token);
+            }
+            request.Token.ThrowIfCancellationRequested();
+            if (DateTime.Now - due > TimeSpan.FromSeconds(5)) throw new InvalidOperationException();
+            _preferredCountdown.Text = "00:00:00";
+            request.CancelAfter(TimeSpan.FromSeconds(30));
+            await _applyPreferred(key =>
+            {
+                if (_closed) return;
+                _status.Text = L(key); AppendLog(_status.Text);
+            }, request.Token);
+            if (!_closed) { _status.Text = L("PreferredDone"); AppendLog(_status.Text); }
+        }
+        catch (OperationCanceledException)
+        {
+            if (!_closed)
+            {
+                _status.Text = L(_deviceLost ? "Device" : "PreferredBlocked");
+                AppendLog(_status.Text);
+            }
+        }
+        catch (Exception error) when (error is not OutOfMemoryException)
+        {
+            if (!_closed) { _status.Text = L("PreferredBlocked"); AppendLog(_status.Text); }
+            DiagnosticLogger.Warning("workflow", "preferred_failed", ("type", error.GetType().Name));
+        }
+        finally
+        {
+            _deviceTimer.Stop(); _request = null; _preferredRunning = false;
+            _preferredCountdown.Text = "";
+            if (!_closed) UpdateControls();
+        }
+    }
+
     private async Task RunAsync()
     {
         if (_request is not null || _regionRequest is not null || _steps.Count == 0) return;

@@ -90,6 +90,40 @@ internal sealed partial class AutomationService(IAutomationBackend backend, Auto
         }
     }
 
+    // A single, explicitly requested local page swipe. Never repeats or schedules input.
+    internal async Task SwipeFromLocalAsync(string id, bool up, Func<bool> current, CancellationToken cancellation)
+    {
+        var target = await backend.ResolveAsync(id, cancellation);
+        if (!current() || !target.Device.Online || !target.Device.ControlAvailable ||
+            !target.Device.Capabilities.Swipe || !target.Device.Capturing ||
+            target.Device.Geometry.Width == 0 || target.Device.Geometry.Height == 0) return;
+        var principal = "local-swipe-" + Guid.NewGuid().ToString("N");
+        AutomationOwnership.Lease? lease = null;
+        try
+        {
+            await backend.ReserveAsync(target.PhysicalId, () =>
+            {
+                cancellation.ThrowIfCancellationRequested();
+                if (!current() || !target.IsCurrent()) throw new OperationCanceledException();
+                lease = ownership.Acquire(target, principal, null, 15);
+            }, cancellation);
+            _maintenance ??= MaintainAsync();
+            using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellation, lease!.Cancellation.Token, _stop.Token);
+            if (!current() || !target.IsCurrent() || !ownership.IsCurrent(lease)) return;
+            var geometry = target.Device.Geometry;
+            await InputAsync(id, principal, lease.Token, "swipe", new AutomationInput
+            {
+                X1 = geometry.Width * 0.5, Y1 = geometry.Height * (up ? 0.78 : 0.22),
+                X2 = geometry.Width * 0.5, Y2 = geometry.Height * (up ? 0.22 : 0.78),
+                Duration = 0.35, GeometryVersion = geometry.Version,
+            }, linked.Token);
+        }
+        finally
+        {
+            if (lease is not null) await ReleaseLeaseAsync(lease);
+        }
+    }
+
     internal async Task<object> InputAsync(string id, string principal, string? session, string action,
         AutomationInput request, CancellationToken cancellation)
     {

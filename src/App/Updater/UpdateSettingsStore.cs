@@ -64,6 +64,7 @@ internal sealed class UpdateSettings
     public bool CloseMainWindowToTray { get; set; }
     public bool HideInterfaceDescriptions { get; set; } = true;
     public bool HidePreviewToolbar { get; set; }
+    public bool DTouchKeepWindowsAwake { get; set; }
     public bool HidePreviewStatusBar { get; set; }
     public bool MainPreviewRoundedCorners { get; set; } = true;
     public bool MainPreviewPhoneFrame { get; set; }
@@ -171,6 +172,7 @@ internal sealed class UpdateSettings
         CloseMainWindowToTray = CloseMainWindowToTray,
         HideInterfaceDescriptions = HideInterfaceDescriptions,
         HidePreviewToolbar = HidePreviewToolbar,
+        DTouchKeepWindowsAwake = DTouchKeepWindowsAwake,
         HidePreviewStatusBar = HidePreviewStatusBar,
         MainPreviewRoundedCorners = MainPreviewRoundedCorners,
         MainPreviewPhoneFrame = MainPreviewRoundedCorners && MainPreviewPhoneFrame,
