@@ -26,7 +26,11 @@ internal sealed class DTouchFlowWindow : Window
     private readonly Func<CancellationToken, Task<BitmapSource>> _captureRegion;
     private readonly Func<CancellationToken, Task<DTouchAmountSnapshot>> _reviewAmounts;
     private readonly Func<Action<string>, CancellationToken, Task>? _applyPreferred;
-    private readonly TextBox _preferredTime = new() { MaxLength = 19, MinWidth = 190 };
+    private readonly TextBox _preferredTime = new() { MaxLength = 8, MinWidth = 110 };
+    private readonly DatePicker _preferredDate = new();
+    private readonly TextBlock _preferredCountdown = new() { FontSize = 24, HorizontalAlignment = HorizontalAlignment.Center };
+    private readonly StackPanel _preferredPanel = new();
+    private readonly Button _preferredArm;
     private bool _preferredRunning;
     private readonly TextBlock _status = new() { TextWrapping = TextWrapping.Wrap };
     private readonly StackPanel _edit = new();
@@ -62,7 +66,9 @@ internal sealed class DTouchFlowWindow : Window
         _captureRegion = captureRegion;
         _reviewAmounts = reviewAmounts;
         _applyPreferred = applyPreferred;
-        _preferredTime.Text = DateTime.Now.AddMinutes(1).ToString(DTouchPreferredCoupon.ScheduleFormat, CultureInfo.InvariantCulture);
+        var initialTime = DateTime.Now.AddMinutes(1);
+        _preferredDate.SelectedDate = initialTime.Date;
+        _preferredTime.Text = initialTime.ToString("HH:mm:ss", CultureInfo.InvariantCulture);
         Title = L("Title");
         Width = 660; Height = 640; MinWidth = 440; MinHeight = 480;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
@@ -101,14 +107,21 @@ internal sealed class DTouchFlowWindow : Window
         changes.Children.Add(ButtonFor("ReviewAmounts", () => _ = ReviewAmountsAsync()));
         changes.Children.Add(ButtonFor("StateReview", () => _ = ReviewSelectionAsync()));
         _edit.Children.Add(changes);
-        _edit.Children.Add(LabelFor("PreferredTime"));
-        var preferred = new WrapPanel();
+        var general = new DockPanel { LastChildFill = true };
+        DockPanel.SetDock(_edit, Dock.Top); general.Children.Add(_edit);
+        _preferredPanel.Margin = new Thickness(12);
+        _preferredPanel.Children.Add(new TextBlock { Text = L("PreferredArm"), FontSize = 20, FontWeight = FontWeights.SemiBold });
+        _preferredPanel.Children.Add(LabelFor("PreferredTime"));
+        var preferred = new WrapPanel { Margin = new Thickness(0, 8, 0, 12) };
+        preferred.Children.Add(_preferredDate);
         preferred.Children.Add(_preferredTime);
-        var arm = ButtonFor("PreferredArm", () => _ = RunPreferredAsync());
-        arm.IsEnabled = _applyPreferred is not null;
-        preferred.Children.Add(arm);
-        _edit.Children.Add(preferred);
-        DockPanel.SetDock(_edit, Dock.Top); root.Children.Add(_edit);
+        _preferredPanel.Children.Add(preferred);
+        _preferredPanel.Children.Add(_preferredCountdown);
+        _preferredArm = ButtonFor("PreferredArm", () => _ = RunPreferredAsync());
+        _preferredPanel.Children.Add(_preferredArm);
+        var tabs = new TabControl();
+        tabs.Items.Add(new TabItem { Header = L("Title"), Content = general });
+        tabs.Items.Add(new TabItem { Header = L("PreferredArm"), Content = _preferredPanel });
         _list.SelectionChanged += (_, _) => LoadSelection();
         var controls = new WrapPanel();
         _run = ButtonFor("Run", () => _ = RunAsync());
@@ -139,7 +152,8 @@ internal sealed class DTouchFlowWindow : Window
             HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled
         });
         DockPanel.SetDock(footer, Dock.Bottom); root.Children.Add(footer);
-        root.Children.Add(_list);
+        general.Children.Add(_list);
+        root.Children.Add(tabs);
         Content = root;
         UpdateFields(); UpdateControls();
         _deviceTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
@@ -347,6 +361,8 @@ internal sealed class DTouchFlowWindow : Window
         _edit.Visibility = running ? Visibility.Collapsed : Visibility.Visible;
         _run.IsEnabled = !running && _regionRequest is null && _steps.Count > 0;
         _stop.IsEnabled = running;
+        _preferredArm.IsEnabled = !running && _regionRequest is null && _applyPreferred is not null;
+        _preferredDate.IsEnabled = _preferredTime.IsEnabled = !running && _regionRequest is null;
         _pause.IsEnabled = running && !_preferredRunning && _pauseGate is null && _tapGate is null;
         _resume.IsEnabled = running && _pauseGate is not null;
         _manual.IsEnabled = running && _manualGate is not null;
@@ -378,7 +394,7 @@ internal sealed class DTouchFlowWindow : Window
     {
         if (_applyPreferred is null || _closed || _request is not null || _regionRequest is not null) return;
         if (!_current()) { _status.Text = L("Device"); return; }
-        if (!DTouchPreferredCoupon.TrySchedule(_preferredTime.Text, DateTime.Now, out var due))
+        if (_preferredDate.SelectedDate is not { } date || !DTouchPreferredCoupon.TrySchedule(date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) + " " + _preferredTime.Text, DateTime.Now, out var due))
         { _status.Text = L("PreferredInvalidTime"); return; }
         if (MessageBox.Show(this, F("PreferredConsent", due.ToString(DTouchPreferredCoupon.ScheduleFormat, CultureInfo.InvariantCulture)),
             L("PreferredArm"), MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes)
@@ -396,10 +412,12 @@ internal sealed class DTouchFlowWindow : Window
             {
                 request.Token.ThrowIfCancellationRequested();
                 var remaining = due - DateTime.Now;
+                _preferredCountdown.Text = TimeSpan.FromSeconds(Math.Max(0, Math.Ceiling(remaining.TotalSeconds))).ToString("c", CultureInfo.InvariantCulture);
                 await Task.Delay(TimeSpan.FromMilliseconds(Math.Clamp(remaining.TotalMilliseconds, 1, 250)), request.Token);
             }
             request.Token.ThrowIfCancellationRequested();
             if (DateTime.Now - due > TimeSpan.FromSeconds(5)) throw new InvalidOperationException();
+            _preferredCountdown.Text = "00:00:00";
             request.CancelAfter(TimeSpan.FromSeconds(30));
             await _applyPreferred(key =>
             {
@@ -424,6 +442,7 @@ internal sealed class DTouchFlowWindow : Window
         finally
         {
             _deviceTimer.Stop(); _request = null; _preferredRunning = false;
+            _preferredCountdown.Text = "";
             if (!_closed) UpdateControls();
         }
     }
