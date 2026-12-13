@@ -2318,6 +2318,13 @@
     <sys:String x:Key="DTouchFlowStructuredTotal">總付款金額（OCR 推測）：{0}</sys:String>
     <sys:String x:Key="DTouchFlowStructuredRaw">原始金額文字</sys:String>
     <sys:String x:Key="DTouchFlowStructuredEmpty">未辨識到完整優惠券標題。</sys:String>
+    <sys:String x:Key="DTouchPowerTitle">鏡像電源管理</sys:String>
+    <sys:String x:Key="DTouchPowerWindows">鏡像期間防止電腦睡眠</sys:String>
+    <sys:String x:Key="DTouchPowerInactive">Windows 防睡眠未啟用。</sys:String>
+    <sys:String x:Key="DTouchPowerActive">Windows 防睡眠已啟用，螢幕仍可關閉。</sys:String>
+    <sys:String x:Key="DTouchPowerFailed">Windows 電源要求未成功，請確認電源設定。</sys:String>
+    <sys:String x:Key="DTouchPowerPhoneTitle">iPhone 保持喚醒（需手動設定）</sys:String>
+    <sys:String x:Key="DTouchPowerPhoneHint">請在 iPhone 開啟「設定 → 螢幕顯示與亮度 → 自動鎖定 → 永不」。停止鏡像後自行恢復。自動防鎖尚未支援。</sys:String>
     <system:String x:Key="ProjectionAudioTitle">投屏聲音輸出</system:String>
     <system:String x:Key="ProjectionAudioWindows">Windows</system:String>
     <system:String x:Key="ProjectionAudioDevice">僅手機</system:String>

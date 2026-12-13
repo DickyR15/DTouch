@@ -447,6 +447,7 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
             null, Timeout.Infinite, Timeout.Infinite);
         StateChanged += OnWindowStateChanged;
         Loaded += OnLoaded;
+        Loaded += (_, _) => RefreshDTouchMirroringPower();
         Loaded += (_, _) => { InitializePreviewToolbar(); UpdatePreviewStatusPresentation(); };
         SourceInitialized += OnSourceInitialized;
         Deactivated += OnMainKeyboardDeactivated;
@@ -1851,6 +1852,7 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
 
     private void OnClosed(object? sender, EventArgs e)
     {
+        ReleaseDTouchMirroringPower();
         _deviceHubPanel?.Dispose();
         DisposeKeyboardInputSubscriptions();
         _viewModel.PropertyChanged -= OnViewModelPropertyChanged;
@@ -3048,6 +3050,7 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
         if (Application.Current is not App { IsSystemSessionEnding: true } &&
             _mappingWindow?.TryCloseEditor(resumeClose) == false) return;
         _shutdownStarted = true;
+        ReleaseDTouchMirroringPower();
         await ShutdownAutomationAsync();
         DisposeKeyboardInputSubscriptions();
         DisposeKeyboardMapping();
@@ -6477,6 +6480,9 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
                 });
             return;
         }
+        if (e.PropertyName is nameof(MainViewModel.DTouchKeepWindowsAwake) or nameof(MainViewModel.IsCapturing) or
+            nameof(MainViewModel.HasMirroringVideo) or nameof(MainViewModel.SelectedDevice) or nameof(MainViewModel.IsAudioOnlyAirPlay))
+            RefreshDTouchMirroringPower();
         RefreshDeviceHubContext(e.PropertyName);
         if (e.PropertyName == nameof(MainViewModel.NeedsMediaCastAudioDecode))
         {

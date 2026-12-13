@@ -2318,6 +2318,13 @@ BluetoothとAssistiveTouchが必要です。
     <sys:String x:Key="DTouchFlowStructuredTotal">支払総額（OCR 推定）：{0}</sys:String>
     <sys:String x:Key="DTouchFlowStructuredRaw">元の金額文字</sys:String>
     <sys:String x:Key="DTouchFlowStructuredEmpty">完全なクーポン見出しを認識できません。</sys:String>
+    <sys:String x:Key="DTouchPowerTitle">ミラーリングの電源管理</sys:String>
+    <sys:String x:Key="DTouchPowerWindows">ミラーリング中の PC スリープを防止</sys:String>
+    <sys:String x:Key="DTouchPowerInactive">Windows のスリープ防止は無効です。</sys:String>
+    <sys:String x:Key="DTouchPowerActive">Windows のスリープ防止は有効です。画面は消灯できます。</sys:String>
+    <sys:String x:Key="DTouchPowerFailed">Windows の電源要求に失敗しました。電源設定を確認してください。</sys:String>
+    <sys:String x:Key="DTouchPowerPhoneTitle">iPhone をスリープさせない（手動設定）</sys:String>
+    <sys:String x:Key="DTouchPowerPhoneHint">iPhone の「設定 → 画面表示と明るさ → 自動ロック → なし」を選択し、終了後に手動で戻してください。自動ロック防止は未対応です。</sys:String>
     <system:String x:Key="ProjectionAudioTitle">ミラーリングの音声出力</system:String>
     <system:String x:Key="ProjectionAudioWindows">Windows</system:String>
     <system:String x:Key="ProjectionAudioDevice">iPhone のみ</system:String>

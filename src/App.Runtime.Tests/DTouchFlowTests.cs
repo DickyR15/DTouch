@@ -8,6 +8,19 @@ internal static partial class Program
 {
     private static void VerifyDTouchWorkflow(Action<bool, string> check)
     {
+        // Use an injected Windows power API; tests never alter machine power state.
+        var powerCalls = new List<uint>();
+        var power = new DTouchMirroringPower(flags => { powerCalls.Add(flags); return 1; });
+        check(!power.SetActive(false) && powerCalls.Count == 0, "Idle mirroring must not request wake");
+        check(power.SetActive(true) && power.SetActive(true) && powerCalls.SequenceEqual(new uint[] { 0x80000001 }),
+            "Mirroring must request system wake only once");
+        check(!power.SetActive(false) && powerCalls.SequenceEqual(new uint[] { 0x80000001, 0x80000000 }),
+            "Stopping mirroring must release the Windows power request");
+        check(!new DTouchMirroringPower(_ => 0).SetActive(true), "Failed power request must not report active");
+        var powerSettings = new IPhoneMirror.App.Updater.UpdateSettings { DTouchKeepWindowsAwake = true };
+        check(powerSettings.Clone().DTouchKeepWindowsAwake &&
+            !IPhoneMirror.App.Updater.UpdateSettingsStore.DeserializeSettings("{}").DTouchKeepWindowsAwake,
+            "Power preference must clone and default to opt-in");
         var document = new DTouchFlowDocument(1,
             [new(DTouchFlowKind.WaitText, "設定", 2, true), new(DTouchFlowKind.Manual, "Inspect phone", 2)]);
         var restored = DTouchFlow.Parse(DTouchFlow.Serialize(document));

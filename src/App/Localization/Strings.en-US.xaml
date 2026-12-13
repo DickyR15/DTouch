@@ -2318,6 +2318,13 @@ Pair, select and save.</system:String>
     <sys:String x:Key="DTouchFlowStructuredTotal">Total payment (OCR estimate): {0}</sys:String>
     <sys:String x:Key="DTouchFlowStructuredRaw">Original amount text</sys:String>
     <sys:String x:Key="DTouchFlowStructuredEmpty">No complete coupon heading recognized.</sys:String>
+    <sys:String x:Key="DTouchPowerTitle">Mirroring power management</sys:String>
+    <sys:String x:Key="DTouchPowerWindows">Prevent computer sleep while mirroring</sys:String>
+    <sys:String x:Key="DTouchPowerInactive">Windows sleep prevention is inactive.</sys:String>
+    <sys:String x:Key="DTouchPowerActive">Windows sleep prevention is active; the display may still turn off.</sys:String>
+    <sys:String x:Key="DTouchPowerFailed">Windows power request failed. Check power settings.</sys:String>
+    <sys:String x:Key="DTouchPowerPhoneTitle">Keep iPhone awake (manual setup)</sys:String>
+    <sys:String x:Key="DTouchPowerPhoneHint">On iPhone, open Settings → Display & Brightness → Auto-Lock → Never. Restore the previous setting manually when finished. Automatic lock prevention is not supported yet.</sys:String>
     <system:String x:Key="ProjectionAudioTitle">Mirroring audio output</system:String>
     <system:String x:Key="ProjectionAudioWindows">Windows</system:String>
     <system:String x:Key="ProjectionAudioDevice">Phone only</system:String>
