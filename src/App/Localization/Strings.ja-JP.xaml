@@ -2318,6 +2318,17 @@ BluetoothとAssistiveTouchが必要です。
     <sys:String x:Key="DTouchFlowStructuredTotal">支払総額（OCR 推定）：{0}</sys:String>
     <sys:String x:Key="DTouchFlowStructuredRaw">元の金額文字</sys:String>
     <sys:String x:Key="DTouchFlowStructuredEmpty">完全なクーポン見出しを認識できません。</sys:String>
+    <sys:String x:Key="DTouchFlowPreferredTime">実行時刻（PC の現地時刻、yyyy-MM-dd HH:mm:ss）</sys:String>
+    <sys:String x:Key="DTouchFlowPreferredArm">おすすめクーポンを予約適用</sys:String>
+    <sys:String x:Key="DTouchFlowPreferredInvalidTime">24 時間以内の未来の日時を入力してください。</sys:String>
+    <sys:String x:Key="DTouchFlowPreferredConsent">{0} に一度だけクーポン画面を開き、おすすめクーポンを適用して確認します。注文や支払いは行いません。決済画面と接続を維持してください。開始しますか？</sys:String>
+    <sys:String x:Key="DTouchFlowPreferredWaiting">指定時刻まで待機中：{0}</sys:String>
+    <sys:String x:Key="DTouchFlowPreferredOpening">クーポン画面を開いています…</sys:String>
+    <sys:String x:Key="DTouchFlowPreferredFinding">おすすめクーポンを確認中…</sys:String>
+    <sys:String x:Key="DTouchFlowPreferredSelecting">おすすめクーポンを選択中…</sys:String>
+    <sys:String x:Key="DTouchFlowPreferredReturning">適用して決済画面に戻っています…</sys:String>
+    <sys:String x:Key="DTouchFlowPreferredDone">決済画面に戻りました。確認して手動で決済してください。</sys:String>
+    <sys:String x:Key="DTouchFlowPreferredBlocked">停止しました。時刻、画面、接続または認識を確認できません。端末を確認してください。自動再試行はありません。</sys:String>
     <sys:String x:Key="DTouchPowerTitle">ミラーリングの電源管理</sys:String>
     <sys:String x:Key="DTouchPowerWindows">ミラーリング中の PC スリープを防止</sys:String>
     <sys:String x:Key="DTouchPowerInactive">Windows のスリープ防止は無効です。</sys:String>

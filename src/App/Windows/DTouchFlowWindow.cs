@@ -25,6 +25,9 @@ internal sealed class DTouchFlowWindow : Window
     private CancellationTokenSource? _regionRequest;
     private readonly Func<CancellationToken, Task<BitmapSource>> _captureRegion;
     private readonly Func<CancellationToken, Task<DTouchAmountSnapshot>> _reviewAmounts;
+    private readonly Func<Action<string>, CancellationToken, Task>? _applyPreferred;
+    private readonly TextBox _preferredTime = new() { MaxLength = 19, MinWidth = 190 };
+    private bool _preferredRunning;
     private readonly TextBlock _status = new() { TextWrapping = TextWrapping.Wrap };
     private readonly StackPanel _edit = new();
     private readonly ListBox _executionLog = new() { MaxHeight = 100, Visibility = Visibility.Collapsed };
@@ -50,13 +53,16 @@ internal sealed class DTouchFlowWindow : Window
         Func<bool> current,
         Func<DTouchFlowStep, Func<string, BitmapSource, CancellationToken, Task>, CancellationToken, Task> confirmText,
         Func<CancellationToken, Task<BitmapSource>> captureRegion,
-        Func<CancellationToken, Task<DTouchAmountSnapshot>> reviewAmounts)
+        Func<CancellationToken, Task<DTouchAmountSnapshot>> reviewAmounts,
+        Func<Action<string>, CancellationToken, Task>? applyPreferred = null)
     {
         _readText = readText;
         _current = current;
         _confirmText = confirmText;
         _captureRegion = captureRegion;
         _reviewAmounts = reviewAmounts;
+        _applyPreferred = applyPreferred;
+        _preferredTime.Text = DateTime.Now.AddMinutes(1).ToString(DTouchPreferredCoupon.ScheduleFormat, CultureInfo.InvariantCulture);
         Title = L("Title");
         Width = 660; Height = 640; MinWidth = 440; MinHeight = 480;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
@@ -95,6 +101,13 @@ internal sealed class DTouchFlowWindow : Window
         changes.Children.Add(ButtonFor("ReviewAmounts", () => _ = ReviewAmountsAsync()));
         changes.Children.Add(ButtonFor("StateReview", () => _ = ReviewSelectionAsync()));
         _edit.Children.Add(changes);
+        _edit.Children.Add(LabelFor("PreferredTime"));
+        var preferred = new WrapPanel();
+        preferred.Children.Add(_preferredTime);
+        var arm = ButtonFor("PreferredArm", () => _ = RunPreferredAsync());
+        arm.IsEnabled = _applyPreferred is not null;
+        preferred.Children.Add(arm);
+        _edit.Children.Add(preferred);
         DockPanel.SetDock(_edit, Dock.Top); root.Children.Add(_edit);
         _list.SelectionChanged += (_, _) => LoadSelection();
         var controls = new WrapPanel();
@@ -334,7 +347,7 @@ internal sealed class DTouchFlowWindow : Window
         _edit.Visibility = running ? Visibility.Collapsed : Visibility.Visible;
         _run.IsEnabled = !running && _regionRequest is null && _steps.Count > 0;
         _stop.IsEnabled = running;
-        _pause.IsEnabled = running && _pauseGate is null && _tapGate is null;
+        _pause.IsEnabled = running && !_preferredRunning && _pauseGate is null && _tapGate is null;
         _resume.IsEnabled = running && _pauseGate is not null;
         _manual.IsEnabled = running && _manualGate is not null;
         _confirmTap.IsEnabled = running && _tapGate is { Task.IsCompleted: false } && _pauseGate is null;
@@ -353,7 +366,7 @@ internal sealed class DTouchFlowWindow : Window
 
     private void Pause()
     {
-        if (_request is null || _pauseGate is not null || _tapGate is not null) return;
+        if (_request is null || _preferredRunning || _pauseGate is not null || _tapGate is not null) return;
         _pauseGate = new(TaskCreationOptions.RunContinuationsAsynchronously);
         _status.Text = L("PausePending"); AppendLog(_status.Text); UpdateControls();
     }
@@ -361,6 +374,60 @@ internal sealed class DTouchFlowWindow : Window
     {
         _pauseGate?.TrySetResult(); _pauseGate = null; UpdateControls();
     }
+    private async Task RunPreferredAsync()
+    {
+        if (_applyPreferred is null || _closed || _request is not null || _regionRequest is not null) return;
+        if (!_current()) { _status.Text = L("Device"); return; }
+        if (!DTouchPreferredCoupon.TrySchedule(_preferredTime.Text, DateTime.Now, out var due))
+        { _status.Text = L("PreferredInvalidTime"); return; }
+        if (MessageBox.Show(this, F("PreferredConsent", due.ToString(DTouchPreferredCoupon.ScheduleFormat, CultureInfo.InvariantCulture)),
+            L("PreferredArm"), MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes)
+            return;
+        if (_closed || !_current() || due <= DateTime.Now) { _status.Text = L("PreferredInvalidTime"); return; }
+        using var request = new CancellationTokenSource();
+        _deviceLost = false; _preferredRunning = true; _request = request;
+        _executionLog.Items.Clear(); _logTitle.Visibility = _executionLog.Visibility = Visibility.Collapsed;
+        _status.Text = F("PreferredWaiting", due.ToString(DTouchPreferredCoupon.ScheduleFormat, CultureInfo.InvariantCulture));
+        AppendLog(_status.Text);
+        UpdateControls(); _deviceTimer.Start();
+        try
+        {
+            while (DateTime.Now < due)
+            {
+                request.Token.ThrowIfCancellationRequested();
+                var remaining = due - DateTime.Now;
+                await Task.Delay(TimeSpan.FromMilliseconds(Math.Clamp(remaining.TotalMilliseconds, 1, 250)), request.Token);
+            }
+            request.Token.ThrowIfCancellationRequested();
+            if (DateTime.Now - due > TimeSpan.FromSeconds(5)) throw new InvalidOperationException();
+            request.CancelAfter(TimeSpan.FromSeconds(30));
+            await _applyPreferred(key =>
+            {
+                if (_closed) return;
+                _status.Text = L(key); AppendLog(_status.Text);
+            }, request.Token);
+            if (!_closed) { _status.Text = L("PreferredDone"); AppendLog(_status.Text); }
+        }
+        catch (OperationCanceledException)
+        {
+            if (!_closed)
+            {
+                _status.Text = L(_deviceLost ? "Device" : "PreferredBlocked");
+                AppendLog(_status.Text);
+            }
+        }
+        catch (Exception error) when (error is not OutOfMemoryException)
+        {
+            if (!_closed) { _status.Text = L("PreferredBlocked"); AppendLog(_status.Text); }
+            DiagnosticLogger.Warning("workflow", "preferred_failed", ("type", error.GetType().Name));
+        }
+        finally
+        {
+            _deviceTimer.Stop(); _request = null; _preferredRunning = false;
+            if (!_closed) UpdateControls();
+        }
+    }
+
     private async Task RunAsync()
     {
         if (_request is not null || _regionRequest is not null || _steps.Count == 0) return;

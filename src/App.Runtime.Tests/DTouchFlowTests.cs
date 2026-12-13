@@ -217,6 +217,61 @@ internal static partial class Program
         foreach (var kind in new[] { 1, 2, 3, 4, 5, 6 })
             check(DTouchSelectionReview.ClassifyBgra(ThinOutline(kind, 48, 120), 120, 120) == DTouchSelectionState.Unknown,
                 "Thin outline fallback must reject squares, partial rings, blank, solid, multiple and low-contrast marks");
+        // Synthetic OCR labels and an isolated circular control, not user screenshots.
+        static ScreenTextPage CouponPage(bool duplicate = false, bool missingTitle = false, bool wrongOkay = false)
+        {
+            var lines = new List<(string Text, IEnumerable<(string Text, System.Windows.Rect Bounds)> Words)>();
+            void Add(string text, System.Windows.Rect bounds) => lines.Add((text, new[] { (text, bounds) }));
+            if (!missingTitle) Add("選 擇 優 惠 券", new(120, 45, 120, 20));
+            Add("最 佳 首 選", new(302, 165, 42, 10));
+            if (duplicate) Add("最佳首選", new(302, 360, 42, 10));
+            Add(wrongOkay ? "下單" : "好 的", new(164, 735, 32, 18));
+            return new ScreenTextPage(lines);
+        }
+        check(DTouchPreferredCoupon.TryLabels(CouponPage(), 360, 780, out _, out _) &&
+            !DTouchPreferredCoupon.TryLabels(CouponPage(duplicate: true), 360, 780, out _, out _) &&
+            !DTouchPreferredCoupon.TryLabels(CouponPage(missingTitle: true), 360, 780, out _, out _) &&
+            !DTouchPreferredCoupon.TryLabels(CouponPage(wrongOkay: true), 360, 780, out _, out _) &&
+            !DTouchPreferredCoupon.TryLabels(CouponPage(), 780, 360, out _, out _),
+            "Preferred coupon assistance must require unique coupon page labels");
+        var checkout = new ScreenTextPage(new[]
+        {
+            ("結 帳", (IEnumerable<(string Text, System.Windows.Rect Bounds)>)new[] { ("結 帳", new System.Windows.Rect(150, 40, 60, 20)) }),
+            ("蝦 皮 優 惠 券", (IEnumerable<(string Text, System.Windows.Rect Bounds)>)new[] { ("蝦 皮 優 惠 券", new System.Windows.Rect(20, 550, 140, 20)) }),
+            ("賣場優惠券", (IEnumerable<(string Text, System.Windows.Rect Bounds)>)new[] { ("賣場優惠券", new System.Windows.Rect(20, 250, 140, 20)) }),
+            ("結帳", (IEnumerable<(string Text, System.Windows.Rect Bounds)>)new[] { ("結帳", new System.Windows.Rect(260, 730, 60, 20)) }),
+        });
+        check(DTouchPreferredCoupon.CheckoutEntry(checkout, 360, 780).Top == 550 &&
+            DTouchPreferredCoupon.CheckoutEntry(CouponPage(), 360, 780).IsEmpty,
+            "Only the Shopee coupon entry on checkout is a valid opening target");
+        var now = new DateTime(2026, 12, 13, 8, 0, 0, DateTimeKind.Local);
+        check(DTouchPreferredCoupon.TrySchedule("2026-12-13 08:00:01", now, out _) &&
+            !DTouchPreferredCoupon.TrySchedule("2026-12-13 07:59:59", now, out _) &&
+            !DTouchPreferredCoupon.TrySchedule("2026-12-15 08:00:00", now, out _) &&
+            !DTouchPreferredCoupon.TrySchedule("08:00", now, out _),
+            "Preferred coupon timer must require a future explicit local appointment");
+        static System.Windows.Media.Imaging.BitmapSource CouponImage(bool ring)
+        {
+            const int width = 360, height = 780;
+            var image = new byte[width * height * 4];
+            Array.Fill(image, (byte)255);
+            if (ring)
+                for (int y = 195; y < 225; y++)
+                for (int x = 308; x < 338; x++)
+                {
+                    var d = Math.Sqrt(Math.Pow(x + .5 - 323, 2) + Math.Pow(y + .5 - 210, 2));
+                    if (d < 10 || d > 12) continue;
+                    int i = (y * width + x) * 4;
+                    image[i] = image[i + 1] = image[i + 2] = 150;
+                }
+            var bitmap = System.Windows.Media.Imaging.BitmapSource.Create(width, height, 96, 96,
+                System.Windows.Media.PixelFormats.Bgra32, null, image, width * 4);
+            bitmap.Freeze();
+            return bitmap;
+        }
+        check(DTouchPreferredCoupon.Locate(CouponPage(), CouponImage(true))?.State == DTouchSelectionState.Unselected &&
+            DTouchPreferredCoupon.Locate(CouponPage(), CouponImage(false)) is null,
+            "Preferred coupon must identify the isolated unchecked circle and reject blank area");
         var source = System.Windows.Media.Imaging.BitmapSource.Create(100, 200, 96, 96,
             System.Windows.Media.PixelFormats.Bgra32, null, new byte[100 * 200 * 4], 400);
         source.Freeze();

@@ -121,7 +121,99 @@ public partial class MainWindow
                 return; // Never retry a confirmed input.
             }
         }
-        var window = new DTouchFlowWindow(ReadText, Current, ConfirmText, CaptureRegion, ReviewAmounts) { Owner = this };
+        async Task ApplyPreferred(Action<string> status, CancellationToken token)
+        {
+            if (!Current() || source is null || !MainPreviewHost.IsVisible)
+                throw new InvalidOperationException(LocalizationService.Get("DTouchFlowDevice"));
+            EnsureAutomationHost();
+            var service = _automationService!;
+            var id = AutomationDeviceId.Encode(source);
+            var target = await service.TargetAsync(id, token);
+            bool Valid() => Current() && target.IsCurrent() && MainPreviewHost.IsVisible;
+            InvalidOperationException Blocked() => new(LocalizationService.Get("DTouchFlowPreferredBlocked"));
+            if (!target.Device.Capabilities.Tap || !target.Device.Capabilities.Screenshot) throw Blocked();
+
+            async Task<T> Read<T>(Func<ScreenTextPage, BitmapSource, T> inspect)
+            {
+                token.ThrowIfCancellationRequested();
+                if (!Valid()) throw Blocked();
+                var frame = await target.Capture(token) ?? throw Blocked();
+                var bitmap = ScreenshotService.CreateBitmap(frame);
+                var result = await Task.Run(async () =>
+                    inspect(await ScreenTextRecognition.ReadPageAsync(frame, token), bitmap), token);
+                if (!Valid()) throw Blocked();
+                return result;
+            }
+
+            async Task Tap(Func<ScreenTextPage, BitmapSource, Rect> locate)
+            {
+                token.ThrowIfCancellationRequested();
+                if (!Valid()) throw Blocked();
+                var sent = await service.TapFromOcrAsync(id, async (freshTarget, ct) =>
+                {
+                    if (!Valid() || freshTarget.Device.Geometry.Version != target.Device.Geometry.Version) return null;
+                    var fresh = await freshTarget.Capture(ct);
+                    if (fresh is null) return null;
+                    var bitmap = ScreenshotService.CreateBitmap(fresh);
+                    var rect = await Task.Run(async () =>
+                        locate(await ScreenTextRecognition.ReadPageAsync(fresh, ct), bitmap), ct);
+                    if (rect.IsEmpty) return null;
+                    var latest = await freshTarget.Capture(ct);
+                    ct.ThrowIfCancellationRequested();
+                    if (!Valid() || latest is null || !SameOcrFrame(fresh, latest)) return null;
+                    var x = rect.Left + rect.Width / 2;
+                    var y = rect.Top + rect.Height / 2;
+                    if (x < 0 || y < 0 || x >= latest.Width || y >= latest.Height) return null;
+                    return (x, y);
+                }, token);
+                if (!sent) throw Blocked();
+            }
+
+            async Task<DTouchPreferredCoupon.Target> WaitPreferred(Func<DTouchPreferredCoupon.Target, bool> accept)
+            {
+                // Bounded read-only checks after a navigation or selection.
+                for (var attempt = 0; attempt < 5; attempt++)
+                {
+                    await Task.Delay(400, token);
+                    var match = await Read((page, bitmap) => DTouchPreferredCoupon.Locate(page, bitmap));
+                    if (match is not null && accept(match)) return match;
+                }
+                throw Blocked();
+            }
+
+            status("PreferredOpening");
+            await Tap((page, bitmap) => DTouchPreferredCoupon.CheckoutEntry(page, bitmap.PixelWidth, bitmap.PixelHeight));
+            status("PreferredFinding");
+            var initial = await WaitPreferred(_ => true);
+            if (initial.State == DTouchSelectionState.Unselected)
+            {
+                status("PreferredSelecting");
+                await Tap((page, bitmap) =>
+                {
+                    var match = DTouchPreferredCoupon.Locate(page, bitmap);
+                    return match is not null && match.State == DTouchSelectionState.Unselected &&
+                        DTouchPreferredCoupon.SameOffer(initial, match) ? match.Choice : Rect.Empty;
+                });
+            }
+            var selected = await WaitPreferred(match => match.State == DTouchSelectionState.Selected &&
+                DTouchPreferredCoupon.SameOffer(initial, match));
+
+            status("PreferredReturning");
+            await Tap((page, bitmap) =>
+            {
+                var match = DTouchPreferredCoupon.Locate(page, bitmap);
+                return match is not null && match.State == DTouchSelectionState.Selected &&
+                    DTouchPreferredCoupon.SameOffer(selected, match) ? match.Okay : Rect.Empty;
+            });
+            for (var attempt = 0; attempt < 5; attempt++)
+            {
+                await Task.Delay(400, token);
+                if (await Read((page, bitmap) => DTouchPreferredCoupon.IsCheckout(page, bitmap.PixelWidth, bitmap.PixelHeight)))
+                    return;
+            }
+            throw Blocked();
+        }
+        var window = new DTouchFlowWindow(ReadText, Current, ConfirmText, CaptureRegion, ReviewAmounts, ApplyPreferred) { Owner = this };
         _dtouchFlow = window;
         window.Closed += (_, _) => { if (ReferenceEquals(_dtouchFlow, window)) _dtouchFlow = null; };
         window.Show();

@@ -2318,6 +2318,17 @@
     <sys:String x:Key="DTouchFlowStructuredTotal">總付款金額（OCR 推測）：{0}</sys:String>
     <sys:String x:Key="DTouchFlowStructuredRaw">原始金額文字</sys:String>
     <sys:String x:Key="DTouchFlowStructuredEmpty">未辨識到完整優惠券標題。</sys:String>
+    <sys:String x:Key="DTouchFlowPreferredTime">執行時間（電腦本地時間，yyyy-MM-dd HH:mm:ss）</sys:String>
+    <sys:String x:Key="DTouchFlowPreferredArm">定時套用最佳首選</sys:String>
+    <sys:String x:Key="DTouchFlowPreferredInvalidTime">請輸入未來 24 小時內的有效日期與時間。</sys:String>
+    <sys:String x:Key="DTouchFlowPreferredConsent">將於 {0} 執行一次：開啟蝦皮優惠券、套用最佳首選、按好的。不會結帳或付款。請維持結帳畫面及連線。是否啟動？</sys:String>
+    <sys:String x:Key="DTouchFlowPreferredWaiting">等待指定時間：{0}</sys:String>
+    <sys:String x:Key="DTouchFlowPreferredOpening">正在開啟蝦皮優惠券…</sys:String>
+    <sys:String x:Key="DTouchFlowPreferredFinding">正在確認最佳首選…</sys:String>
+    <sys:String x:Key="DTouchFlowPreferredSelecting">正在選取最佳首選…</sys:String>
+    <sys:String x:Key="DTouchFlowPreferredReturning">正在套用並返回結帳頁面…</sys:String>
+    <sys:String x:Key="DTouchFlowPreferredDone">已返回結帳頁面。請自行確認並手動結帳。</sys:String>
+    <sys:String x:Key="DTouchFlowPreferredBlocked">已停止：時間、畫面、連線或辨識未能確認。請查看手機，不會自動重試。</sys:String>
     <sys:String x:Key="DTouchPowerTitle">鏡像電源管理</sys:String>
     <sys:String x:Key="DTouchPowerWindows">鏡像期間防止電腦睡眠</sys:String>
     <sys:String x:Key="DTouchPowerInactive">Windows 防睡眠未啟用。</sys:String>
